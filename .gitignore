@@ -2,6 +2,10 @@
 /auto-dj
 /dist/
 
+# swift
+.build/
+.swiftpm/
+
 # coverage (mise run test)
 coverage/
 
