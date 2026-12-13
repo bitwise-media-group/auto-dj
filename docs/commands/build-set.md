@@ -7,7 +7,8 @@ description:
 # build-set
 
 ```text
-auto-dj build-set --pick "<title or ID>" [--pick ...] [--tracks 16] [--arc build|peak|flat]
+auto-dj build-set --pick "<title or ID>" [--pick ...] [--picks-from <link|file|->]
+                  [--tracks 16] [--arc build|peak|flat]
                   [--keep-order] [--opener] [--closer] [--bpm N] [--tempo-range 6]
                   [--from "<playlist>"] [--write --name "<playlist>" [--folder "<folder>"]]
 ```
@@ -25,7 +26,9 @@ Pick a few tracks; `build-set` fills the rest of the set from your library (or o
 
 A pick is matched by its Rekordbox content ID or by part of its title (it must match one track). The picks are spread
 through the set, or `--opener` / `--closer` make the first / last pick start / end it. They're placed along the arc by
-energy unless `--keep-order`.
+energy unless `--keep-order`. `--picks-from` also picks the library's tracks from a Spotify or Apple Music playlist
+link, or a track list, and prints the ones it can't ([`import-playlist`](import-playlist.md)); with more than 16 picks
+the set defaults to one track per pick, ordered along the arc.
 
 ```text
 Set of 14 tracks at 126 BPM, from a pool of 214 (* = picked; energy: yours, ~ Mixed In Key's, arc target in brackets):
@@ -58,7 +61,8 @@ candidates.
 | Flag                  | Meaning                                                               |
 | --------------------- | --------------------------------------------------------------------- |
 | `--pick TRACK`        | A track to build around (repeat)                                      |
-| `--tracks N`          | Tracks in the set, picks included (default 16)                        |
+| `--picks-from SOURCE` | Also pick a playlist's tracks: a Spotify / Apple Music link or a list |
+| `--tracks N`          | Tracks in the set, picks included (default 16, or the picks if more)  |
 | `--arc SHAPE`         | `build`, `peak` (default) or `flat`                                   |
 | `--keep-order`        | Keep the picks in the order given                                     |
 | `--opener/--closer`   | The first pick opens / the last pick closes the set                   |

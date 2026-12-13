@@ -12,6 +12,7 @@ struct LibraryView: View {
     @State private var filter = ""
     @State private var needsOnly = false
     @State private var selected: String?
+    @State private var importing = false
     /// The picks a set is built around (kept with the Sets section's state).
     @Bindable var sets: SetsState
     let openSets: () -> Void
@@ -29,6 +30,9 @@ struct LibraryView: View {
                 }
                 Spacer()
                 if lib.loading { ProgressView().controlSize(.small) }
+                Button("Import Playlist…", systemImage: "square.and.arrow.down") { importing = true }
+                    .help("Pick the library's tracks from a Spotify or Apple Music playlist, or a track list")
+                    .disabled(lib.tracks.isEmpty)
                 Button("Refresh") { Task { await app.refresh() } }.disabled(lib.loading)
             }
             HStack(spacing: 10) {
@@ -68,6 +72,7 @@ struct LibraryView: View {
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .task { if lib.tracks.isEmpty && !lib.loading { await app.refresh() } }
+        .sheet(isPresented: $importing) { ImportSheet(sets: sets) }
     }
 
     /// The selected track, while the filter shows it (the buttons act on what's visible).

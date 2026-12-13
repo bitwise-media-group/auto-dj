@@ -138,6 +138,11 @@ description = "build a set around picked tracks: --pick \"<title or ID>\" ... [-
 dir = "{{cwd}}"
 run = "{{config_root}}/scripts/cli.sh build-set"
 
+[import-playlist]
+description = "match a Spotify / Apple Music playlist (or a track list) with the library: <link | file | -> [--missing]"
+dir = "{{cwd}}"
+run = "{{config_root}}/scripts/cli.sh import-playlist"
+
 [usb-check]
 description = "check that the cues on a USB device are still the collection's [/Volumes/<device>]"
 dir = "{{cwd}}"

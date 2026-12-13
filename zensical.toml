@@ -50,6 +50,7 @@ nav = [
     { "usb-check" = "commands/usb-check.md" },
     { "set" = "commands/set.md" },
     { "build-set" = "commands/build-set.md" },
+    { "import-playlist" = "commands/import-playlist.md" },
     { "history" = "commands/history.md" },
     { "recording" = "commands/recording.md" },
     { "demo" = "commands/demo.md" },
@@ -87,6 +88,7 @@ nav = [
     { "0022 The cue template on every write" = "decisions/0022-cue-template-on-every-write.md" },
     { "0023 Graded endings, movable E/G" = "decisions/0023-graded-endings-and-movable-e-g.md" },
     { "0024 Refreshing USB devices" = "decisions/0024-refresh-usb-devices-by-re-exporting.md" },
+    { "0025 Importing playlists as picks" = "decisions/0025-import-playlists-as-picks.md" },
   ] },
 ]
 

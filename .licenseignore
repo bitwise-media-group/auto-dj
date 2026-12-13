@@ -3,3 +3,4 @@ build/**
 .cache/**
 docs/demo/**
 uv.lock
+Tests/AutoDJKitTests/Fixtures/import/**

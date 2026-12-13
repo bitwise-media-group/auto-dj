@@ -64,6 +64,7 @@ mise run apply                       # dry run on a copy of master.db
 mise run apply --write               # QUIT REKORDBOX FIRST. Backs up master.db, then writes
 mise run demo                        # the generated demo set, end to end, without Rekordbox
 mise run build-set --pick "Jolene" --pick "Levels"   # a set around picked tracks (see below)
+mise run import-playlist "<Spotify / Apple Music link>"  # which of its tracks you have; Beatport for the rest
 mise run usb-check                   # tracks whose cues on a USB stick are out of date (see below)
 mise run history                     # play histories (after a gig: see below)
 mise run cue -- set --help           # mise keeps a bare --help for itself; pass it through `cue --`
@@ -150,6 +151,7 @@ date and the playlists that hold them. Right-click each of those in Rekordbox, *
 ```sh
 mise run build-set --pick "Loleatta" --pick "Jolene" --pick "Levels" --tracks 14 --arc peak
 mise run build-set --pick "Loleatta" --from "Deep House" --opener --tracks 20 --write --name "Sunday"
+mise run build-set --picks-from "https://open.spotify.com/playlist/..." --tracks 24
 ```
 
 Fills a set around the picked tracks (by title or content ID) from the library, or from one playlist with `--from`:
@@ -159,6 +161,11 @@ halved; auto-dj never writes ratings. `--write --name` saves it as a playlist (R
 app, pick tracks in the Library (Return; Space previews from the drop) and press **Build Set** to get a draft in Sets
 that you can re-roll and listen to before saving it
 ([ADR 0021](docs/decisions/0021-build-sets-around-picked-tracks.md)).
+
+`--picks-from` (and the Library's **Import Playlist…** in the app) picks the tracks of a public Spotify or Apple Music
+playlist, or a pasted `Artist - Title` list, that are in your library: same song, same artist, same mix.
+`mise run import-playlist <link>` lists what it found, what you have only in another mix, and a Beatport search for each
+track you're missing ([ADR 0025](docs/decisions/0025-import-playlists-as-picks.md)).
 
 ### After a gig (split the recording)
 

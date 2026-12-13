@@ -15,11 +15,19 @@ struct BuildCmd: AsyncParsableCommand {
             saves the set as a playlist; then `auto-dj set "<name>"` previews and cues it.
 
                 auto-dj build-set --pick "Jolene" --pick "Levels" --tracks 16 --arc peak
+                auto-dj build-set --picks-from "https://open.spotify.com/playlist/..." --tracks 24
+
+            --picks-from picks the tracks of a Spotify or Apple Music playlist (or a track list file)
+            that are in the library; see `auto-dj import-playlist` for what it finds and misses.
             """)
     @OptionGroup var g: Globals
     @Option(name: .customLong("pick"), help: "a track to build around: its content ID or part of its title (repeat)")
     var picks: [String] = []
-    @Option(help: "tracks in the set, picks included") var tracks = 16
+    @Option(
+        name: .customLong("picks-from"),
+        help: "also pick the library's tracks from a Spotify / Apple Music playlist link or a track list file")
+    var picksFrom: String?
+    @Option(help: "tracks in the set, picks included (default 16, or the number of picks if more)") var tracks: Int?
     @Option(help: "energy arc: \(SetBuilder.Arc.allCases.map(\.rawValue).joined(separator: ", "))") var arc = "peak"
     @Flag(help: "keep the picks in the order given (else placed along the arc by energy)") var keepOrder = false
     @Flag(help: "the first pick opens the set") var opener = false
@@ -36,11 +44,25 @@ struct BuildCmd: AsyncParsableCommand {
         guard let shape = SetBuilder.Arc(rawValue: arc) else {
             throw ValidationError("--arc must be one of \(SetBuilder.Arc.allCases.map(\.rawValue))")
         }
-        if picks.isEmpty { throw ValidationError("pick at least one track with --pick") }
+        if picks.isEmpty && picksFrom == nil {
+            throw ValidationError("pick at least one track with --pick or --picks-from")
+        }
         if write && (name ?? "").isEmpty { throw ValidationError("--write needs --name") }
+        var imported: [String] = []
+        if let picksFrom { imported = try await importPicks(picksFrom, p) }
         try await EnergyTags.refresh(p)
         let (recs, cache) = try SetLibrary.loadAll(p, log: printErr)
-        var o = SetBuilder.Options(picks: try picks.map { try resolve($0, recs) }, length: tracks)
+        var ids = try picks.map { try resolve($0, recs) }
+        for id in imported where !ids.contains(id) {
+            if recs[id] != nil {
+                ids.append(id)
+            } else {
+                printErr("  skipped \(id): no Rekordbox analysis (analyse it in Rekordbox)")
+            }
+        }
+        if ids.isEmpty { throw ValidationError("none of the playlist's tracks can be picked") }
+        let tracks = self.tracks ?? max(16, ids.count)
+        var o = SetBuilder.Options(picks: ids, length: tracks)
         o.arc = shape
         (o.keepOrder, o.opener, o.closer, o.bpm, o.tempoRange) = (keepOrder, opener, closer, bpm, tempoRange / 100)
         if let from {
@@ -64,6 +86,15 @@ struct BuildCmd: AsyncParsableCommand {
         print(
             try PlaylistWriter.safeWrite(p, name: name, folder: folder, contentIDs: res.slots.map(\.id), recs: recs))
         print("Saved. Next: auto-dj set \"\(name)\"")
+    }
+
+    /// The library's tracks on the playlist at source, after printing what was found and missed.
+    func importPicks(_ source: String, _ p: Paths) async throws -> [String] {
+        let (pl, ms, lib) = try await importPlaylist(source, p)
+        print(importSummary(pl, ms))
+        for m in ms where m.status != .found { print(importLine(m, lib)) }
+        print("")
+        return TrackMatch.picks(ms)
     }
 
     /// A content ID, else the one track whose title contains s (case-insensitive).

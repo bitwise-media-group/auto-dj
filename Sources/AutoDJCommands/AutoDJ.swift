@@ -23,6 +23,7 @@ public struct AutoDJ: AsyncParsableCommand {
                 auto-dj apply --write       # quit Rekordbox first; backs up master.db
                 auto-dj set "Dark Mode"     # key check + set cues (E/G + BASS SWAP) for a playlist
                 auto-dj build-set --pick "Jolene" --pick "Levels"   # a set around picked tracks
+                auto-dj import-playlist "<Spotify / Apple Music link>"   # what the library has of it
 
             After a gig (plug the USB in so Rekordbox imports the history):
                 auto-dj history             # the play histories
@@ -33,7 +34,7 @@ public struct AutoDJ: AsyncParsableCommand {
             """,
         subcommands: [
             Status.self, FeaturesCmd.self, EvaluateCmd.self, PlanCmd.self, ReviewCmd.self, ApplyCmd.self,
-            CueSyncCmd.self, USBCheckCmd.self, SetCmd.self, BuildCmd.self,
+            CueSyncCmd.self, USBCheckCmd.self, SetCmd.self, BuildCmd.self, ImportCmd.self,
             HistoryCmd.self, RecordingCmd.self, DemoCmd.self,
         ]
     )

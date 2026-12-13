@@ -14,6 +14,7 @@
 		25B704FB958B2A5D436DFA5F /* MixTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E757707597836206FF432CD /* MixTimelineView.swift */; };
 		3160CDD5F03FE6E25063F796 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A081A4BC4977D8BEEA820E7C /* AppModel.swift */; };
 		410032D33B4E201C12E2266B /* CueStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36698EFC44AB5281775E1D65 /* CueStyle.swift */; };
+		47D681E44E7D1C7524EB34D6 /* ImportViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6935D0271A8CEAC648198898 /* ImportViews.swift */; };
 		48CCD275B7ADCFCF88695A60 /* AutoDJApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CA90063DF2177546E9B37AC /* AutoDJApp.swift */; };
 		69D974413D654D453EBB2D86 /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = C211137FF3FCB5E2385705D1 /* Player.swift */; };
 		7B734E71692290F2606F0E9C /* auto-dj in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = 6CE07AF8813F8F55F879FA20 /* auto-dj */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -60,6 +61,7 @@
 		4E757707597836206FF432CD /* MixTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MixTimelineView.swift; sourceTree = "<group>"; };
 		592955780A05E335E68468AF /* AutoDJ.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AutoDJ.entitlements; sourceTree = "<group>"; };
 		6459D9A3FBC89B93BD323FC5 /* LibraryViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryViews.swift; sourceTree = "<group>"; };
+		6935D0271A8CEAC648198898 /* ImportViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportViews.swift; sourceTree = "<group>"; };
 		6CA90063DF2177546E9B37AC /* AutoDJApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoDJApp.swift; sourceTree = "<group>"; };
 		6CE07AF8813F8F55F879FA20 /* auto-dj */ = {isa = PBXFileReference; includeInIndex = 0; path = "auto-dj"; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B2F148C0AC18A31D670285C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -169,6 +171,7 @@
 				6CA90063DF2177546E9B37AC /* AutoDJApp.swift */,
 				C4234CA7B6A93B3743992C85 /* BuildViews.swift */,
 				36698EFC44AB5281775E1D65 /* CueStyle.swift */,
+				6935D0271A8CEAC648198898 /* ImportViews.swift */,
 				7B2F148C0AC18A31D670285C /* Info.plist */,
 				6459D9A3FBC89B93BD323FC5 /* LibraryViews.swift */,
 				4E757707597836206FF432CD /* MixTimelineView.swift */,
@@ -297,6 +300,7 @@
 				48CCD275B7ADCFCF88695A60 /* AutoDJApp.swift in Sources */,
 				91C088B79AF191E2B4D7F4C4 /* BuildViews.swift in Sources */,
 				410032D33B4E201C12E2266B /* CueStyle.swift in Sources */,
+				47D681E44E7D1C7524EB34D6 /* ImportViews.swift in Sources */,
 				D928EDC13585913DDEBEA050 /* LibraryViews.swift in Sources */,
 				25B704FB958B2A5D436DFA5F /* MixTimelineView.swift in Sources */,
 				69D974413D654D453EBB2D86 /* Player.swift in Sources */,
