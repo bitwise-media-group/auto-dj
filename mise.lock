@@ -20,30 +20,30 @@ url = "https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.z
 url_api = "https://api.github.com/repos/yonaskolb/XcodeGen/releases/assets/478866069"
 
 [[tools.swift]]
-version = "6.4.2"
+version = "6.4.4"
 backend = "core:swift"
-specifiers = ["6.4.2"]
+specifiers = ["6.4.4"]
 
 [tools.swift.options]
 swift_platform = "ubuntu24.04"
 
 [tools.swift."platforms.linux-arm64"]
-checksum = "sha256:307772afcc0b9501faa4797eb4197076facf5768593a0d8d2b83615c95b0040e"
-url = "https://download.swift.org/swift-6.4.2-release/ubuntu2404-aarch64/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE-ubuntu24.04-aarch64.tar.gz"
+checksum = "sha256:7c3c966b31d94e26f526cf47d930b2915f7c1019e1090a84051b02eae689c211"
+url = "https://download.swift.org/swift-6.4.4-release/ubuntu2404-aarch64/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE-ubuntu24.04-aarch64.tar.gz"
 
 [tools.swift."platforms.linux-x64"]
-checksum = "sha256:2e9ebec040ad459dd89a6d093a02d8314939135104850fae4d5c0f174fb3ba8c"
-url = "https://download.swift.org/swift-6.4.2-release/ubuntu2404/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE-ubuntu24.04.tar.gz"
+checksum = "sha256:d43c5cd756284117b617ffc7a2bfa262073c2777eb13c26ef5f2fc68b6e28ef6"
+url = "https://download.swift.org/swift-6.4.4-release/ubuntu2404/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE-ubuntu24.04.tar.gz"
 
 [[tools.swift]]
-version = "6.4.2"
+version = "6.4.4"
 backend = "core:swift"
-specifiers = ["6.4.2"]
+specifiers = ["6.4.4"]
 
 [tools.swift."platforms.macos-arm64"]
-checksum = "sha256:0a7d8489900d21dbf5f0187cb570e646a4c0226d0ddef2cbde8c7f54dfe79736"
-url = "https://download.swift.org/swift-6.4.2-release/xcode/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE-osx.pkg"
+checksum = "sha256:8ecb914aee986ea04776d845a1c9409293ff125e212945763bb6890756c005e1"
+url = "https://download.swift.org/swift-6.4.4-release/xcode/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE-osx.pkg"
 
 [tools.swift."platforms.macos-x64"]
-checksum = "sha256:0a7d8489900d21dbf5f0187cb570e646a4c0226d0ddef2cbde8c7f54dfe79736"
-url = "https://download.swift.org/swift-6.4.2-release/xcode/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE-osx.pkg"
+checksum = "sha256:8ecb914aee986ea04776d845a1c9409293ff125e212945763bb6890756c005e1"
+url = "https://download.swift.org/swift-6.4.4-release/xcode/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE-osx.pkg"
