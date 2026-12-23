@@ -19,7 +19,7 @@ includes = [".mise/common/tasks.toml", "tasks.toml"] # common first, repo-local 
 
 [tools]
 # swift.org toolchain (ADR 0018), built against the Xcode SDK.
-"core:swift" = "6.4.2"
+"core:swift" = "6.4.4"
 # Generates AutoDJ.xcodeproj from project.yml (`mise run gen`). macOS only:
 # XcodeGen ships no Linux build, and the Linux CI jobs don't need it.
 "aqua:yonaskolb/XcodeGen" = { version = "2.49.1", os = ["macos"] }
