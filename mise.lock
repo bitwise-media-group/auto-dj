@@ -13,12 +13,6 @@ checksum_source = "mise-versions"
 url = "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip"
 url_api = "https://api.github.com/repos/yonaskolb/XcodeGen/releases/assets/862487951"
 
-[tools."aqua:yonaskolb/XcodeGen"."platforms.macos-x64"]
-checksum = "sha256:85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b"
-checksum_source = "mise-versions"
-url = "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip"
-url_api = "https://api.github.com/repos/yonaskolb/XcodeGen/releases/assets/862487951"
-
 [[tools.swift]]
 version = "6.4.4"
 backend = "core:swift"
@@ -41,9 +35,5 @@ backend = "core:swift"
 specifiers = ["6.4.4"]
 
 [tools.swift."platforms.macos-arm64"]
-checksum = "sha256:8ecb914aee986ea04776d845a1c9409293ff125e212945763bb6890756c005e1"
-url = "https://download.swift.org/swift-6.4.4-release/xcode/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE-osx.pkg"
-
-[tools.swift."platforms.macos-x64"]
 checksum = "sha256:8ecb914aee986ea04776d845a1c9409293ff125e212945763bb6890756c005e1"
 url = "https://download.swift.org/swift-6.4.4-release/xcode/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE-osx.pkg"
