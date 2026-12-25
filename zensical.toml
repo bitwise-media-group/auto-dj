@@ -8,12 +8,12 @@
 # cue pads lit on a dark deck, colour reserved for cues; see
 # docs/stylesheets/extra.css. Top-level sections are sticky header tabs. The
 # landing page is overrides/home.html; its command cards are read from the
-# "Commands" nav section below, and docs/javascripts/auto-dj.js drives its
-# deck and command rows.
+# "Commands" nav section below, and docs/javascripts/auto-dj.js wraps its
+# command rows.
 
 [project]
 site_name = "auto-dj"
-site_description = "Places a consistent hot cue and memory cue layout on Rekordbox tracks and prepares DJ sets: key checks, transition cues and audio previews."
+site_description = "Turns a recording of a DJ.Studio mix into an album: gapless, tagged AAC files with cover art, a cue sheet and a tracklist."
 site_url = "https://oss.bitwisemedia.uk/auto-dj/"
 repo_url = "https://github.com/bitwise-media-group/auto-dj"
 repo_name = "bitwise-media-group/auto-dj"
@@ -28,38 +28,13 @@ extra_javascript = ["javascripts/auto-dj.js"]
 
 nav = [
   { "Home" = "index.md" },
-  { "Getting started" = [
-    { "Overview" = "getting-started/index.md" },
-    { "Cueing your library" = "getting-started/cueing.md" },
-  ] },
-  { "Cue layout" = [
-    { "Hot cues" = "cues/hot-cues.md" },
-    { "Memory cues" = "cues/memory-cues.md" },
-    { "Set cues" = "cues/set-cues.md" },
-    { "Track states" = "cues/track-states.md" },
-  ] },
+  { "Getting started" = "getting-started/index.md" },
   { "Commands" = [
     { "Overview" = "commands/index.md" },
-    { "status" = "commands/status.md" },
-    { "features" = "commands/features.md" },
-    { "evaluate" = "commands/evaluate.md" },
-    { "plan" = "commands/plan.md" },
-    { "review" = "commands/review.md" },
-    { "apply" = "commands/apply.md" },
-    { "cue-sync" = "commands/cue-sync.md" },
-    { "usb-check" = "commands/usb-check.md" },
-    { "set" = "commands/set.md" },
-    { "build-set" = "commands/build-set.md" },
-    { "import-playlist" = "commands/import-playlist.md" },
-    { "history" = "commands/history.md" },
-    { "recording" = "commands/recording.md" },
-    { "demo" = "commands/demo.md" },
-  ] },
-  { "Guides" = [
-    { "Building a set from scratch" = "guides/building-a-set.md" },
+    { "album" = "commands/album.md" },
+    { "mixes" = "commands/mixes.md" },
   ] },
   { "Reference" = [
-    { "Safety & undo" = "reference/safety.md" },
     { "Working on the docs" = "reference/docs.md" },
   ] },
   { "Decisions" = [
@@ -89,6 +64,7 @@ nav = [
     { "0023 Graded endings, movable E/G" = "decisions/0023-graded-endings-and-movable-e-g.md" },
     { "0024 Refreshing USB devices" = "decisions/0024-refresh-usb-devices-by-re-exporting.md" },
     { "0025 Importing playlists as picks" = "decisions/0025-import-playlists-as-picks.md" },
+    { "0026 Albums from DJ.Studio mixes" = "decisions/0026-albums-from-dj-studio-mixes.md" },
   ] },
 ]
 

@@ -11,5 +11,5 @@ hide:
   This body only provides the page title and meta description for the <head>.
 -->
 
-auto-dj places a consistent hot cue and memory cue layout on Rekordbox tracks and prepares DJ sets: a harmonic key
-check, transition cues on both decks and a listenable preview of the whole mix.
+auto-dj turns a recording of a DJ.Studio mix into an album: one gapless, tagged AAC file per track, with your cover, a
+cue sheet and a tracklist.

@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by [0018](0018-rewrite-as-a-native-macos-app.md)
 date: 2026-10-30
 decision-makers: Deavon
 ---

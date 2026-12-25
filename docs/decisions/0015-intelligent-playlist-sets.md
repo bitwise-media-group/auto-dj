@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by [0026](0026-albums-from-dj-studio-mixes.md)
 date: 2026-11-01
 decision-makers: Deavon
 ---

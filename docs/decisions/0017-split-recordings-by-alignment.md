@@ -6,6 +6,14 @@ decision-makers: Deavon
 
 # Split live recordings by aligning the play history's tracks with the audio
 
+!!! note "Amended 2026-12-25"
+
+    The tracks now come from a DJ.Studio mix rather than a Rekordbox play history, and the E/G "transitions as
+    played", the transition cache and `--write` are gone ([0026](0026-albums-from-dj-studio-mixes.md)). With the mix's
+    plan, each track is searched for where the plan brings it in, its path follows the planned jumps, and the cut is
+    the planned bass swap; the fine fit searches tempo and position together. The locating by sound, the thresholds,
+    the review and the export below are unchanged, and a track without a plan is still traced and cut by ear.
+
 ## Context and Problem Statement
 
 After a gig there is one long WAV of the mix (the mixer's recording) and the CDJs' play history, which Rekordbox imports

@@ -1,8 +1,9 @@
 # Decisions
 
 Architecture decision records for auto-dj, in [MADR](https://adr.github.io/madr/) format. Each record says what was
-decided, why, and what it was checked against. Read the relevant ones before changing a rule, a threshold or how cues
-are written.
+decided, why, and what it was checked against. Since [0026](0026-albums-from-dj-studio-mixes.md) auto-dj only makes
+albums from DJ.Studio mixes: 0017, 0018 and 0026 describe what it does now, and the rest record the Rekordbox tool it
+was before.
 
 | ADR                                                   | Decision                                                                    | Date       |
 | ----------------------------------------------------- | --------------------------------------------------------------------------- | ---------- |
@@ -31,6 +32,7 @@ are written.
 | [0023](0023-graded-endings-and-movable-e-g.md)        | Grade where transitions finish, and let sets move any E/G                   | 2026-11-22 |
 | [0024](0024-refresh-usb-devices-by-re-exporting.md)   | Refresh USB devices by re-exporting, and check them with usb-check          | 2026-11-22 |
 | [0025](0025-import-playlists-as-picks.md)             | Import Spotify / Apple Music playlists as picks, missing tracks to Beatport | 2026-12-13 |
+| [0026](0026-albums-from-dj-studio-mixes.md)           | Make albums from DJ.Studio mixes, cut on their plan, and drop the rest      | 2026-12-25 |
 
 ## Adding a record
 

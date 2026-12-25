@@ -6,6 +6,11 @@ decision-makers: Deavon
 
 # Rewrite auto-dj as a native macOS app in Swift
 
+!!! note "Amended 2026-12-25"
+
+    The Swift library, command line and app stand, but almost everything they did is gone: auto-dj now only turns a
+    recording of a DJ.Studio mix into an album ([0026](0026-albums-from-dj-studio-mixes.md)).
+
 ## Context and Problem Statement
 
 Building a set meant a terminal command, about a minute of silent ffmpeg work, then a static page in a browser. There
