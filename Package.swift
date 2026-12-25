@@ -4,9 +4,8 @@
 
 import PackageDescription
 
-// auto-dj, the Swift rewrite (ADR 0018):
-//   AutoDJKit — every rule and engine, no UI: SQLCipher + master.db, ANLZ, features,
-//               cue rules, set planning, the preview timeline and render engine.
+// auto-dj (ADR 0018, ADR 0026): turns a recording of a DJ.Studio mix into an album.
+//   AutoDJKit — no UI: DJ.Studio's mixes, audio features, the alignment and the AAC export.
 //   AutoDJCommands — the command line's commands (swift-argument-parser) on AutoDJKit.
 //   auto-dj   — the command line: Sources/AutoDJCLI/AutoDJCLI.swift runs AutoDJCommands.
 // The macOS app (App/, built from project.yml with XcodeGen) depends on AutoDJKit, and embeds the
@@ -27,11 +26,10 @@ let package = Package(
         .target(
             name: "AutoDJKit",
             path: "Sources/AutoDJKit",
-            // the DSP (features, time-stretch, the mix) is per-sample work that is ~20x slower
+            // the DSP (features, the alignment) is per-sample work that is ~20x slower
             // unoptimised: build it optimised in Debug too, so the app run from Xcode and
             // `swift test` stay usable
-            swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))],
-            linkerSettings: [.linkedLibrary("sqlite3")]
+            swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]
         ),
         .target(
             name: "AutoDJCommands",
@@ -49,8 +47,7 @@ let package = Package(
         .testTarget(
             name: "AutoDJKitTests",
             dependencies: ["AutoDJKit"],
-            path: "Tests/AutoDJKitTests",
-            exclude: ["Fixtures"]
+            path: "Tests/AutoDJKitTests"
         ),
     ]
 )

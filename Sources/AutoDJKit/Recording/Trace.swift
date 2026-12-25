@@ -3,7 +3,7 @@
 
 import Foundation
 
-// Port of internal/mixalign/trace.go.
+// Tracing each located track through the recording: its excerpt, loops and jumps.
 extension MixAlign.Aligner {
     /// A place a probe may have played: where it starts in the recording (s), the implied
     /// offset (s) and its correlation.
@@ -130,10 +130,10 @@ extension MixAlign.Aligner {
     /// The trace's probe starts (track frames).
     func traceStarts(_ t: A.Item) -> [Int] {
         let n = t.env[0].count
-        if let r = t.input.rec, !r.beats.isEmpty {
+        if let r = t.input.grid, !r.beats.isEmpty {
             return stride(from: 1, through: r.beats.count, by: A.traceBeats).compactMap { b in
                 let s = Int((r.beats[b - 1] * A.fps).rounded())
-                return s + m <= n ? s : nil
+                return s >= 0 && s + m <= n ? s : nil
             }
         }
         return Array(stride(from: 0, through: n - m, by: m))
@@ -216,7 +216,7 @@ extension MixAlign.Aligner {
                 if abs(prev.track(from) - f.track(from)) > 0.5 {  // a change of tempo also starts a piece
                     t.entry.notes.append(
                         "jumps at \(A.formatTime(from)) from \(A.formatTime(prev.track(from))) to "
-                            + "\(A.formatTime(f.track(from))) of the track (a loop or hot cue)")
+                            + "\(A.formatTime(f.track(from))) of the track (a loop or jump)")
                 }
             }
             t.pieces.append(A.Piece(fit: f, from: from))

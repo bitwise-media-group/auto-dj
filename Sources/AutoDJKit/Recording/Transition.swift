@@ -3,7 +3,6 @@
 
 import Foundation
 
-// Port of internal/mixalign/transition.go.
 extension MixAlign.Item {
     /// Track series x as heard through the track's path, over recording frames [f0, f0+n): 0
     /// where the track has no audio.
@@ -72,86 +71,6 @@ extension MixAlign {
         if bpm <= 0 { return Int(n / 2 * fps) }
         return Int(n * 60 / (bpm * f.r) * fps)
     }
-
-    /// The incoming track's nearest phrase start to beat b within [b+lo, b+hi] (the earlier on
-    /// a tie), or 0.
-    static func snapPhrase(_ t: Track, _ b: Int, _ lo: Int, _ hi: Int) -> Int {
-        var best = 0
-        if max(1, b + lo) <= min(t.beats.count, b + hi) {
-            for x in max(1, b + lo)...min(t.beats.count, b + hi)
-            where SetPlanner.onPhrase(t, x) && (best == 0 || abs(x - b) < abs(best - b)) {
-                best = x
-            }
-        }
-        return best
-    }
-
-    /// A cue as the report names it: "C DROP" for a hot cue, "mem DROP" for a memory cue.
-    static func cueName(_ c: Cue) -> String {
-        let slot = Config.kind.first { $0.value == c.kind && $0.value > 0 }?.key ?? "mem"
-        return (slot + " " + c.name).trimmingCharacters(in: .whitespaces)
-    }
-
-    /// t's hot cue nearest beat g, as "<cue> +n beats", and whether it is within `snapBeats`.
-    static func nearHotCue(_ t: Track, _ g: Int) -> (String, Bool) {
-        var best = snapBeats + 1
-        var name = ""
-        for c in t.cues where c.kind != 0 {
-            let d = g - Track.beatOf(t.beats, c.t)
-            if abs(d) < abs(best) || (abs(d) == abs(best) && d > best) {
-                best = d
-                name = "\(cueName(c)) \(d >= 0 ? "+" : "")\(d) beats"
-            }
-        }
-        return (name, abs(best) <= snapBeats)
-    }
-
-    /// The transition as played. E: where B started, at or before it became audible (the
-    /// fader may come up much later). A DJ starts the incoming track on one of its cues,
-    /// usually within a phrase of one of the outgoing track's hot cues: the latest of B's cues
-    /// up to `cueBeats` before it was heard that falls that close to one of A's hot cues; else
-    /// its latest cue up to a phrase before; else a phrase start. G is A's beat at that same
-    /// moment, BASS SWAP the cut's beat (else the takeover's).
-    static func played(_ A: Item, _ B: Item, _ swap: Int, _ takeover: Double) -> Transition {
-        let ar = A.input.rec!
-        let br = B.input.rec!
-        let heard = Track.beatOf(br.beats, B.fitAt(B.start).track(B.start))
-        func gAt(_ eb: Int) -> Int {
-            let te = B.fitAt(B.start).rec(br.beats[eb - 1])
-            return Track.beatOf(ar.beats, A.fitAt(te).track(te))
-        }
-        var tr = Transition(fromID: A.input.id, fromTitle: A.input.title)
-        var cueAt = 0
-        for c in br.cues {
-            let cb = Track.beatOf(br.beats, c.t)
-            if cb > heard + SetPlanner.phrase / 4 || cb < heard - cueBeats || cb < 1 { continue }
-            let (name, near) = nearHotCue(ar, gAt(cb))
-            if near && (tr.gCue == nil || cb > tr.e) {
-                (tr.e, tr.eCue, tr.gCue) = (cb, cueName(c), name)
-            } else if tr.gCue == nil && cb <= heard && cb >= heard - snapBeats && cb > cueAt {
-                (cueAt, tr.eCue) = (cb, cueName(c))
-            }
-        }
-        if tr.gCue != nil {
-        } else if cueAt > 0 {
-            tr.e = cueAt
-        } else {
-            tr.e = heard
-            tr.eCue = nil
-            for x in stride(from: heard, through: max(1, heard - snapBeats), by: -1) where SetPlanner.onPhrase(br, x) {
-                tr.e = x
-                break
-            }
-        }
-        tr.g = gAt(tr.e)
-        if tr.gCue == nil {
-            B.entry.notes.append(
-                "started at beat \(tr.e), on beat \(tr.g) of the previous track: not within \(snapBeats) beats of one "
-                    + "of its hot cues, check this transition")
-        }
-        tr.bassSwap = swap != 0 ? swap : Track.beatOf(br.beats, B.fitAt(takeover).track(takeover))
-        return tr
-    }
 }
 
 extension MixAlign.Aligner {
@@ -204,18 +123,26 @@ extension MixAlign.Aligner {
         return Double(f1) / A.fps
     }
 
-    /// Finds where B (incoming) takes over from A, cuts there (snapped to B's phrase start) and
-    /// works out the transition as played.
+    /// Finds where B (incoming) takes over from A and cuts there: at the planned bass swap,
+    /// else at the takeover snapped to B's phrase start.
     func transition(_ A_: A.Item, _ B: A.Item, sampleRate: Int) {
         let prevCut = Double(A_.entry.cutSample) / Double(sampleRate)
         let takeover = self.takeover(A_, B, prevCut)
         B.entry.takeover = A.formatTime(takeover)
-        let (cut, swap) = cutAt(B, takeover, prevCut)
-        B.entry.cutSample = Int64((cut * Double(sampleRate)).rounded())
-        B.entry.cut = A.formatTime(Double(B.entry.cutSample) / Double(sampleRate))
-        if let ar = A_.input.rec, let br = B.input.rec, !ar.beats.isEmpty, !br.beats.isEmpty {
-            B.entry.transition = A.played(A_, B, swap, takeover)
+        var cut: Double?
+        if let sec = B.input.plan?.swapTime {
+            let planned = B.recOf(sec, end: dur)
+            // the takeover stays in the file for reference: heard in a mix with EQ moves, it is
+            // too rough to second-guess the plan by
+            if planned > prevCut + 1 && planned < dur {
+                cut = planned
+            } else {
+                B.entry.notes.append("the planned bass swap is outside the previous track's span: cut by ear")
+            }
         }
+        let at = cut ?? cutAt(B, takeover, prevCut)
+        B.entry.cutSample = Int64((at * Double(sampleRate)).rounded())
+        B.entry.cut = A.formatTime(Double(B.entry.cutSample) / Double(sampleRate))
     }
 
     /// Where B takes over from A: over their overlap, the first sustained stretch where B
@@ -271,20 +198,18 @@ extension MixAlign.Aligner {
     }
 
     /// Where B's file starts: the takeover moved to B's nearest phrase start (within
-    /// `snapBeats`), and that beat (0 when not snapped). It stays after the previous cut.
-    func cutAt(_ b: A.Item, _ takeover: Double, _ prevCut: Double) -> (Double, Int) {
+    /// `snapBeats`). It stays after the previous cut.
+    func cutAt(_ b: A.Item, _ takeover: Double, _ prevCut: Double) -> Double {
         var cut = takeover
-        var swap = 0
-        if let r = b.input.rec, !r.beats.isEmpty {
+        if let r = b.input.grid, !r.beats.isEmpty {
             let fb = b.fitAt(takeover)
-            var beat = Track.beatOf(r.beats, fb.track(takeover))
-            let s = A.snapPhrase(r, beat, -A.snapBeats, A.snapBeats)
+            var beat = r.beatOf(fb.track(takeover))
+            let s = r.snapPhrase(beat, -A.snapBeats, A.snapBeats)
             if s > 0 { beat = s }
-            swap = beat
             cut = fb.rec(r.beats[beat - 1])
         }
         if cut <= prevCut + 1 || cut >= dur {
-            (cut, swap) = (takeover, 0)
+            cut = takeover
             b.entry.notes.append("the phrase start is outside the previous track's span: cut at the takeover")
         }
         if cut <= prevCut + 1 {
@@ -292,6 +217,6 @@ extension MixAlign.Aligner {
             b.entry.status = A.lowConf
             b.entry.notes.append("the takeover falls inside the previous track's file: check the cut")
         }
-        return (cut, swap)
+        return cut
     }
 }

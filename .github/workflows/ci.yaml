@@ -5,8 +5,7 @@
 # (lint, build, test, docs-build) as one job each, with Swift and every dev CLI
 # installed from the mise pins (root mise.toml + the .mise/ toolchain submodule),
 # and uploads the test coverage to Codecov. AutoDJKit needs Apple frameworks
-# (AVFoundation, Accelerate, CommonCrypto) and the docs render the demo set with
-# the Swift CLI, so every job runs on macOS (runs-on). Xcode Cloud builds,
+# (AVFoundation, Accelerate, CryptoKit), so every job runs on macOS (runs-on). Xcode Cloud builds,
 # signs and notarizes the app, which embeds the CLI.
 name: Continuous Integration
 

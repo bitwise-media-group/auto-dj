@@ -8,8 +8,8 @@ import Foundation
 /// One frame's (or beat's) features.
 public typealias Frame = [Float]
 
-/// Per-frame band energies from the track audio (port of internal/features, decoded with
-/// AVFoundation and transformed with vDSP).
+/// Per-frame band energies from the track audio (decoded with AVFoundation, transformed
+/// with vDSP).
 ///
 /// Columns: 0 sub/kick+bass 30-120 Hz | 1 low-mid 120-500 | 2 mid 500-2500 | 3 high 2500-5500
 /// | 4 low-band spectral flux | 5 high-band spectral flux. Decoded at 11025 Hz mono, FFT 1024,
@@ -220,23 +220,14 @@ public enum Features {
         }
     }
 
-    /// Caches audioPath's features and vocal analysis (`Vocals`) unless they already are.
+    /// Caches audioPath's features unless they already are.
     public static func extractOne(
         _ audioPath: String, featureDir: String, progress: ((Double) -> Void)? = nil
     ) -> Status {
         let out = cachePath(featureDir: featureDir, audioPath: audioPath)
-        let vox = Vocals.cachePath(featureDir: featureDir, audioPath: audioPath)
-        let fm = FileManager.default
-        let (haveF, haveV) = (fm.fileExists(atPath: out), fm.fileExists(atPath: vox))
-        if haveF && haveV { return .cached }
+        if FileManager.default.fileExists(atPath: out) { return .cached }
         do {
-            if !haveF {
-                try save(out, try decodeFrames(audioPath, progress: haveV ? progress : { progress?($0 * 0.7) }))
-            }
-            if !haveV {
-                try Vocals.save(vox, try Vocals.analyse(audioPath))
-                progress?(1)
-            }
+            try save(out, try decodeFrames(audioPath, progress: progress))
             return .ok
         } catch {
             return .error("\(error)")
@@ -271,38 +262,6 @@ public enum Features {
             }
         }
         return res
-    }
-
-    /// Averages the cached frame features over each beat of the Rekordbox grid -> (n_beats, 6);
-    /// nil when audioPath has no cache file.
-    public static func perBeat(featureDir: String, audioPath: String, beats: [Double], bpm: Double)
-        throws -> [[Double]]?
-    {
-        guard let F = try load(cachePath(featureDir: featureDir, audioPath: audioPath)) else {
-            return nil
-        }
-        return perBeat(F, beats: beats, bpm: bpm)
-    }
-
-    static func perBeat(_ F: Frames, beats: [Double], bpm: Double) -> [[Double]] {
-        let nb = beats.count
-        if nb == 0 { return [] }
-        let edges = beats + [beats[nb - 1] + 60 / max(bpm, 1)]
-        var fb = [[Double]](repeating: [Double](repeating: 0, count: cols), count: nb)
-        let nF = F.count
-        for i in 0..<nb {
-            let a = Int(edges[i] * fps)
-            var b = max(a + 1, Int(edges[i + 1] * fps))
-            if a >= nF || a < 0 { continue }
-            b = min(b, nF)
-            // numpy's mean over axis 0: a running float32 sum per column, then / count
-            var s = [Float](repeating: 0, count: cols)
-            for f in a..<b {
-                for j in 0..<cols { s[j] += F[f, j] }
-            }
-            for j in 0..<cols { fb[i][j] = Double(s[j] / Float(b - a)) }
-        }
-        return fb
     }
 
     /// audioPath's frames from the cache, decoding (and caching) them when they aren't there.

@@ -10,7 +10,7 @@
 # core:swift pin in mise.toml; the format script is the swift
 # archetype's, called directly.
 #
-# AutoDJKit needs macOS (AVFoundation, Accelerate, CommonCrypto, SQLite3), so
+# AutoDJKit needs macOS (AVFoundation, Accelerate, CryptoKit), so
 # build and test skip with a message elsewhere: the reusable CI runs every
 # canonical task on ubuntu, where only lint does real work. Xcode Cloud builds
 # the app and runs `swift test` first (ci_scripts/ci_post_clone.sh).
@@ -83,108 +83,38 @@ xcodebuild build \
 # ------------------------------------------------------------------ the auto-dj CLI
 # Each builds the release CLI from this checkout and runs it. Arguments after
 # the task name are passed through, so these are equivalent:
-#   mise run set "Melodic Set" --preview-dir ~/Desktop
-#   auto-dj set "Melodic Set" --preview-dir ~/Desktop
-# They run in the invoking directory, so relative --out/--plan paths behave
-# like a plain CLI call.
+#   mise run album "Full Circle" ~/Desktop/mix.wav --art cover.jpg
+#   auto-dj "Full Circle" ~/Desktop/mix.wav --art cover.jpg
+# They run in the invoking directory, so relative paths behave like a plain
+# CLI call.
 
 [cue]
 description = "run the auto-dj CLI with any arguments (mise run cue -- --help)"
 dir = "{{cwd}}"
 run = "{{config_root}}/scripts/cli.sh"
 
-[status]
-description = "tracks per state; is Rekordbox running?"
+[mixes]
+description = "list the DJ.Studio mixes [\"<part of a name>\"]"
 dir = "{{cwd}}"
-run = "{{config_root}}/scripts/cli.sh status"
+run = "{{config_root}}/scripts/cli.sh mixes"
 
-[features]
-description = "decode audio once (cached in ~/.cache/auto-dj) [--workers N]"
+[album]
+description = "split a recording of a DJ.Studio mix into a tagged album: \"<mix>\" <mix.wav> --art COVER [--dj NAME] [--out DIR]"
 dir = "{{cwd}}"
-run = "{{config_root}}/scripts/cli.sh features"
-
-[evaluate]
-description = "score the rules against your rated tracks [-v]"
-dir = "{{cwd}}"
-run = "{{config_root}}/scripts/cli.sh evaluate"
-
-[plan]
-description = "plan cues for MIK / CUE(Auto) / no-hot-cue tracks [--categories ...]"
-dir = "{{cwd}}"
-run = "{{config_root}}/scripts/cli.sh plan"
-
-[review]
-description = "render the HTML review page for the current plan"
-dir = "{{cwd}}"
-run = "{{config_root}}/scripts/cli.sh review"
-
-[apply]
-description = "apply the plan: dry run, or --write with Rekordbox quit [--only ...]"
-dir = "{{cwd}}"
-run = "{{config_root}}/scripts/cli.sh apply"
-
-[cue-sync]
-description = "copy every track's cues into Rekordbox's contentCue (what the players read): dry run, or --write with Rekordbox quit"
-dir = "{{cwd}}"
-run = "{{config_root}}/scripts/cli.sh cue-sync"
-
-[set]
-description = "prepare a set from a playlist: \"<playlist>\" [--order ...] [--preview-dir DIR] [--format m4a|wav] [--write]"
-dir = "{{cwd}}"
-run = "{{config_root}}/scripts/cli.sh set"
-
-[build-set]
-description = "build a set around picked tracks: --pick \"<title or ID>\" ... [--tracks 16] [--arc build|peak|flat] [--from \"<playlist>\"] [--write --name \"<playlist>\"]"
-dir = "{{cwd}}"
-run = "{{config_root}}/scripts/cli.sh build-set"
-
-[import-playlist]
-description = "match a Spotify / Apple Music playlist (or a track list) with the library: <link | file | -> [--missing]"
-dir = "{{cwd}}"
-run = "{{config_root}}/scripts/cli.sh import-playlist"
-
-[usb-check]
-description = "check that the cues on a USB device are still the collection's [/Volumes/<device>]"
-dir = "{{cwd}}"
-run = "{{config_root}}/scripts/cli.sh usb-check"
-
-[history]
-description = "list the play histories, or one history's tracks [\"<history>\"]"
-dir = "{{cwd}}"
-run = "{{config_root}}/scripts/cli.sh history"
-
-[recording]
-description = "split a set recording into tagged AAC tracks: \"<history>\" <mix.wav> --dj NAME --art COVER [--write]"
-dir = "{{cwd}}"
-run = "{{config_root}}/scripts/cli.sh recording"
-
-[demo]
-description = "render the demo set, cue it, plan the set and open its preview [DIR]"
-dir = "{{cwd}}"
-run = "{{config_root}}/scripts/cli.sh demo"
+run = "{{config_root}}/scripts/cli.sh album"
 
 # ------------------------------------------------------------------ docs site
 # zensical.toml + docs/, Zensical via uv (common's docs.sh runs `uv sync`
-# first). The walkthrough pages include what `auto-dj demo` prints and link its
-# preview page, so both docs entry points regenerate them first: the AIFFs go
-# to build/demo/ (never into the site), the fragments and preview to docs/demo/
-# (git-ignored). Skipped while the Swift sources are unchanged.
-[docs-demo]
-hide = true
-dir = "{{config_root}}"
-sources = ["Package.swift", "Package.resolved", "Sources/**/*.swift"]
-outputs = ["docs/demo/preview/index.html"]
-run = "{{config_root}}/scripts/cli.sh demo docs/demo --tracks build/demo/tracks --no-open"
-
+# first).
 [docs-build]
-description = "build the documentation site (demo walkthrough + zensical)"
+description = "build the documentation site (zensical)"
 dir = "{{config_root}}"
-run = [{ task = "docs-demo" }, "{{config_root}}/.mise/common/scripts/docs.sh build"]
+run = "{{config_root}}/.mise/common/scripts/docs.sh build"
 
 [serve]
-description = "serve the docs site locally (demo walkthrough + zensical)"
+description = "serve the docs site locally (zensical)"
 dir = "{{config_root}}"
-run = [{ task = "docs-demo" }, "{{config_root}}/.mise/common/scripts/docs.sh serve"]
+run = "{{config_root}}/.mise/common/scripts/docs.sh serve"
 
 # ------------------------------------------------------------------ rollups
 # common's passes, then the Swift ones. Sequential, so fmt's mutating passes

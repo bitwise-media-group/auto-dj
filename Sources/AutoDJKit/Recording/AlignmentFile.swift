@@ -3,8 +3,7 @@
 
 import Foundation
 
-/// alignment.json: the review step between aligning and exporting (port of
-/// internal/mixalign/file.go).
+/// alignment.json: the review step between aligning and exporting.
 public struct AlignmentFile: Codable, Sendable, Equatable {
     /// The help the file carries for whoever reviews it.
     public static let editNote =
@@ -13,8 +12,10 @@ public struct AlignmentFile: Codable, Sendable, Equatable {
         + "no-audio track a cut to put it in. Re-runs keep this file (and its edits) unless --realign is passed, "
         + "which also keeps cuts edited by hand."
 
-    public var history: String
-    public var date: String
+    /// The DJ.Studio mix's name, key and the version aligned.
+    public var mix: String
+    public var mixID: String
+    public var mixVersion: String
     public var recording: String
     public var sampleRate: Int
     public var channels: Int
@@ -24,15 +25,16 @@ public struct AlignmentFile: Codable, Sendable, Equatable {
     public var tracks: [MixAlign.Entry]
 
     enum CodingKeys: String, CodingKey {
-        case history, date, recording, sampleRate = "sample_rate", channels, samples, duration, note, tracks
+        case mix, mixID = "mix_id", mixVersion = "mix_version", recording, sampleRate = "sample_rate", channels
+        case samples, duration, note, tracks
     }
 
     public init(
-        history: String, date: String, recording: String, sampleRate: Int, channels: Int, samples: Int64,
-        tracks: [MixAlign.Entry]
+        mix: String, mixID: String, mixVersion: String, recording: String, sampleRate: Int, channels: Int,
+        samples: Int64, tracks: [MixAlign.Entry]
     ) {
-        (self.history, self.date, self.recording, self.sampleRate, self.channels, self.samples, self.tracks) =
-            (history, date, recording, sampleRate, channels, samples, tracks)
+        (self.mix, self.mixID, self.mixVersion, self.recording) = (mix, mixID, mixVersion, recording)
+        (self.sampleRate, self.channels, self.samples, self.tracks) = (sampleRate, channels, samples, tracks)
         duration = MixAlign.formatTime(Double(samples) / Double(sampleRate))
     }
 
@@ -47,8 +49,8 @@ public struct AlignmentFile: Codable, Sendable, Equatable {
         try JSONFile.write(f, to: path)
     }
 
-    /// Carries the cuts edited by hand in old over to this fresh alignment (matched by history
-    /// position and track); returns how many.
+    /// Carries the cuts edited by hand in old over to this fresh alignment (matched by position
+    /// in the mix and track); returns how many.
     @discardableResult
     public mutating func keepEdits(from old: AlignmentFile) -> Int {
         var n = 0

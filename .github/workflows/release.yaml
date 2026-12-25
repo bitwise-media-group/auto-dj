@@ -7,9 +7,8 @@
 # release-please-config.json). There is no .goreleaser.yaml: Xcode Cloud builds,
 # Developer ID-signs and notarizes AutoDJ.app, which embeds the auto-dj CLI
 # (Contents/MacOS/auto-dj), so the goreleaser job is skipped. zensical.toml is
-# present, so the docs job runs `mise run docs-build` (which renders the demo set
-# with the Swift CLI first, hence macOS: runs-on) and publishes ./site to GitHub
-# Pages on the same release.
+# present, so the docs job runs `mise run docs-build` and publishes ./site to
+# GitHub Pages on the same release.
 name: Release
 
 on:
@@ -44,7 +43,7 @@ jobs:
       # publish the docs site to GitHub Pages (docs job, gated on zensical.toml)
       pages: write
     with:
-      # the docs job builds the Swift CLI to render the demo walkthrough
+      # the jobs run on macOS like CI (AutoDJKit needs Apple frameworks)
       runs-on: macos-latest
       # author the release PR as the FF Merge App so it can auto-merge (a
       # GITHUB_TOKEN-authored push fires no workflow_run to trigger the merge);

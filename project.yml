@@ -7,8 +7,8 @@
 # the repo root (AutoDJKit).
 #
 # Distribution (ADR 0018): Developer ID, hardened runtime, no App Sandbox: the
-# app reads and writes Rekordbox's library (~/Library/Pioneer) and the user's
-# music wherever it lives, which a sandboxed app can't. Set DEVELOPMENT_TEAM
+# app reads DJ.Studio's database (~/Music/DJ.Studio) and the mix's tracks
+# wherever they live, which a sandboxed app can't. Set DEVELOPMENT_TEAM
 # here rather than in Xcode's Signing & Capabilities, which `mise run gen`
 # would overwrite. `mise run app-build` builds unsigned (CI); `mise run app-run`
 # builds signed, so macOS keeps the app's folder-access grants across rebuilds.
@@ -84,10 +84,10 @@ targets:
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         NSHumanReadableCopyright: Copyright 2026 BitWise Media Group Ltd
         # macOS asks before the app first reads these; the music can live anywhere.
-        NSDocumentsFolderUsageDescription: auto-dj reads your Rekordbox tracks to analyse them and render set previews.
-        NSDesktopFolderUsageDescription: auto-dj reads your Rekordbox tracks to analyse them and render set previews.
-        NSDownloadsFolderUsageDescription: auto-dj reads your Rekordbox tracks to analyse them and render set previews.
-        NSRemovableVolumesUsageDescription: auto-dj reads tracks and gig recordings on external drives and USB sticks.
+        NSDocumentsFolderUsageDescription: auto-dj reads your mix's tracks to find them in its recording.
+        NSDesktopFolderUsageDescription: auto-dj reads your mix's tracks and recordings to make albums.
+        NSDownloadsFolderUsageDescription: auto-dj reads your mix's tracks and recordings to make albums.
+        NSRemovableVolumesUsageDescription: auto-dj reads tracks and recordings on external drives and USB sticks.
         NSNetworkVolumesUsageDescription: auto-dj reads tracks stored on network drives.
 
   # The auto-dj command line, built from the same entry point as SwiftPM's `auto-dj` product

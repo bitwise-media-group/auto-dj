@@ -25,16 +25,16 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>NSDesktopFolderUsageDescription</key>
-	<string>auto-dj reads your Rekordbox tracks to analyse them and render set previews.</string>
+	<string>auto-dj reads your mix's tracks and recordings to make albums.</string>
 	<key>NSDocumentsFolderUsageDescription</key>
-	<string>auto-dj reads your Rekordbox tracks to analyse them and render set previews.</string>
+	<string>auto-dj reads your mix's tracks to find them in its recording.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
-	<string>auto-dj reads your Rekordbox tracks to analyse them and render set previews.</string>
+	<string>auto-dj reads your mix's tracks and recordings to make albums.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright 2026 BitWise Media Group Ltd</string>
 	<key>NSNetworkVolumesUsageDescription</key>
 	<string>auto-dj reads tracks stored on network drives.</string>
 	<key>NSRemovableVolumesUsageDescription</key>
-	<string>auto-dj reads tracks and gig recordings on external drives and USB sticks.</string>
+	<string>auto-dj reads tracks and recordings on external drives and USB sticks.</string>
 </dict>
 </plist>

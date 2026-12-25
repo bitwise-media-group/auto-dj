@@ -3,12 +3,13 @@
 
 import Foundation
 
-/// Lines the tracks of a play history up against a recording of the set (port of
-/// internal/mixalign, docs/decisions/0017-split-recordings-by-alignment.md). The history gives
-/// the order, the audio gives the timing: each track is found by matching its onset envelope
-/// against the recording over a grid of CDJ tempo ratios, refitted locally at each transition,
-/// and the cut between two tracks goes where the incoming track takes the bass over, snapped
-/// to its nearest phrase start.
+/// Lines a mix's tracks up against a recording of it (docs/decisions/0017-split-recordings-by-alignment.md,
+/// docs/decisions/0026-albums-from-dj-studio-mixes.md). The mix gives the order, the audio gives the timing:
+/// each track is found by matching its onset envelope against the recording over a grid of tempo
+/// ratios, refitted locally at each transition. With the mix's plan, a track is matched only on
+/// the part of it that plays, searched for where the plan brings it in over the previous one,
+/// and cut at the planned bass swap; without one (or with no swap planned), the cut goes where
+/// the incoming track takes the bass over, snapped to its nearest phrase start.
 public enum MixAlign {
     /// Probe window length (s).
     public static let probeSec = 8.0
@@ -16,7 +17,7 @@ public enum MixAlign {
     public static let maxProbes = 12
     /// ... the best this many score it (sets play parts of tracks, and mashups).
     public static let agree = 3
-    /// Tempo ratios searched (the CDJ's ±10% range) ...
+    /// Tempo ratios searched (a CDJ's ±10% range) ...
     public static let rMin = 0.90
     public static let rMax = 1.10
     /// ... in 0.25% steps.
@@ -25,6 +26,9 @@ public enum MixAlign {
     public static let maxGapSec = 600.0
     /// How far a transition's local fit may move from the global one (a loop, s).
     public static let localSec = 40.0
+    /// How far (s) a track may come in from where the plan brings it in over the previous one
+    /// (a live recording's transitions are started by hand: a few seconds on a real one).
+    public static let planSlackSec = 20.0
     /// The score (the `agree` best probes' mean correlation) below which a track counts as not
     /// played. On a real hour-long set, the 20 tracks played scored 0.83-0.98 and 35 tracks from
     /// other sessions 0.14-0.73.
@@ -45,10 +49,8 @@ public enum MixAlign {
     public static let jumpPenalty = 0.6
     /// How far (s) two probes' offsets may differ and still be one straight play.
     public static let continuous = 0.06
-    /// How far before the moment a track became audible its E may be on one of its cues.
-    public static let cueBeats = 64
     /// How far the cut may move to reach the incoming track's phrase start.
-    public static let snapBeats = SetPlanner.phrase
+    public static let snapBeats = Grid.phrase
 
     static let fps = Features.fps
 
@@ -58,19 +60,26 @@ public enum MixAlign {
     public static let notFoundState = "not-found"
     public static let noAudio = "no-audio"
 
-    /// One history entry to locate in the recording.
+    /// One of the mix's tracks to locate in the recording.
     public struct Input: Sendable {
         public var no: Int
         public var id: String
         public var title: String
-        /// The beat grid and phrases (nil without Rekordbox analysis: the cut is then not
-        /// snapped and no transition is recorded).
-        public var rec: Track?
+        /// The beat grid and phrases (nil without one: the cut is then not snapped).
+        public var grid: Grid?
         /// The track's frame features, nil when its audio isn't here.
         public var frames: Features.Frames?
+        /// Why its audio isn't here, for the report.
+        public var missing: String?
+        /// How the mix plays it (nil: found and cut by ear alone).
+        public var plan: Plan?
 
-        public init(no: Int, id: String, title: String, rec: Track?, frames: Features.Frames?) {
-            (self.no, self.id, self.title, self.rec, self.frames) = (no, id, title, rec, frames)
+        public init(
+            no: Int, id: String, title: String, grid: Grid?, frames: Features.Frames?, missing: String? = nil,
+            plan: Plan? = nil
+        ) {
+            (self.no, self.id, self.title, self.grid, self.frames, self.missing, self.plan) =
+                (no, id, title, grid, frames, missing, plan)
         }
     }
 
@@ -87,26 +96,7 @@ public enum MixAlign {
         public func track(_ rec: Double) -> Double { (rec - offset) * r }
     }
 
-    /// The transition into a track as it was played, in track beats: G on the outgoing track
-    /// (where the incoming one came in), E and BASS SWAP on the incoming one.
-    public struct Transition: Codable, Sendable, Equatable {
-        public var fromID: String
-        public var fromTitle: String
-        public var g = 0
-        public var e = 0
-        public var bassSwap = 0
-        /// The incoming track's cue E is on.
-        public var eCue: String?
-        /// The outgoing track's hot cue G is near, "<name> +n beats".
-        public var gCue: String?
-
-        enum CodingKeys: String, CodingKey {
-            case fromID = "from_id", fromTitle = "from_title", g = "g_beat", e = "e_beat"
-            case bassSwap = "bass_swap_beat", eCue = "e_cue", gCue = "g_cue"
-        }
-    }
-
-    /// One history track's alignment. Times are recording times as h:mm:ss.sss.
+    /// One mix track's alignment. Times are recording times as h:mm:ss.sss.
     public struct Entry: Codable, Sendable, Equatable {
         public var no: Int
         public var id: String
@@ -130,12 +120,11 @@ public enum MixAlign {
         /// Where its file starts; edit to move, clear to leave it out.
         public var cut = ""
         public var cutSample: Int64 = 0
-        public var transition: Transition?
         public var notes: [String] = []
 
         enum CodingKeys: String, CodingKey {
             case no, id, title, status, confidence, peakRatio = "peak_ratio", matched, fit, inFit = "in_fit"
-            case outFit = "out_fit", start, end, takeover, cut, cutSample = "cut_sample", transition, notes
+            case outFit = "out_fit", start, end, takeover, cut, cutSample = "cut_sample", notes
         }
 
         public init(no: Int, id: String, title: String) {
@@ -159,7 +148,6 @@ public enum MixAlign {
             takeover = try c.decodeIfPresent(String.self, forKey: .takeover)
             cut = try c.decodeIfPresent(String.self, forKey: .cut) ?? ""
             cutSample = try c.decodeIfPresent(Int64.self, forKey: .cutSample) ?? 0
-            transition = try c.decodeIfPresent(Transition.self, forKey: .transition)
             notes = try c.decodeIfPresent([String].self, forKey: .notes) ?? []
         }
 
@@ -193,6 +181,8 @@ public enum MixAlign {
         var full: [Double] = []
         var dur = 0.0
         var global: Fit?
+        /// The planned stretch (index into its plan's `played`) the global fit was found on.
+        var stretch: Int?
         var probes: [Probe] = []
         /// How it played, in recording order.
         var pieces: [Piece] = []
@@ -222,13 +212,37 @@ public enum MixAlign {
         /// The mapping of the last piece.
         var last: Fit { pieces[pieces.count - 1].fit }
 
+        /// The recording second where track second sec plays: through the traced piece that
+        /// holds it, else through the plan's jumps from the stretch the global fit was found on,
+        /// else through the piece whose stretch ends nearest it.
+        func recOf(_ sec: Double, end: Double) -> Double {
+            var best = pieces[0].fit.rec(sec)
+            var dist = Double.infinity
+            for (i, p) in pieces.enumerated() {
+                let to = i + 1 < pieces.count ? pieces[i + 1].from : end
+                let (a, b) = (p.fit.track(p.from), p.fit.track(max(to, p.from)))
+                if sec >= a && sec <= b { return p.fit.rec(sec) }
+                let d = min(abs(sec - a), abs(sec - b))
+                if d < dist { (best, dist) = (p.fit.rec(sec), d) }
+            }
+            if let g = global, let j = stretch, let played = input.plan?.played, j < played.count,
+                let i = played.firstIndex(where: { $0.contains(sec) })
+            {
+                // the played seconds before each stretch
+                let before = played.indices.map { k in played[..<k].reduce(0) { $0 + $1.upperBound - $1.lowerBound } }
+                let e = before[i] + sec - played[i].lowerBound
+                return g.rec(played[j].lowerBound + e - before[j])
+            }
+            return best
+        }
+
         /// The probe of m frames from track frame start.
         func probeAt(_ start: Int, _ m: Int) -> Probe {
             Probe(start: start, q: env.map { Array($0[start..<start + m]) })
         }
 
         /// The track's BPM (0 without a grid).
-        var bpm: Double { input.rec?.bpm ?? 0 }
+        var bpm: Double { input.grid?.bpm ?? 0 }
     }
 
     /// The recording's envelopes.
@@ -262,7 +276,8 @@ public enum MixAlign {
         for t in ts {
             guard let F = t.input.frames, F.count >= 2 * a.m else {
                 t.entry.status = noAudio
-                t.entry.notes.append("no audio file here (streaming or missing): set its cut by hand")
+                let why = t.input.missing.map { " (\($0))" } ?? ""
+                t.entry.notes.append("no audio file here\(why): set its cut by hand")
                 continue
             }
             t.env = Signal.channels(F)
@@ -273,7 +288,7 @@ public enum MixAlign {
         a.locateAll(ts, progress: progress)
         var found: [Item] = []
         for t in ts where t.global != nil {
-            if t.pieces.isEmpty { a.trace(t) }
+            if t.pieces.isEmpty { a.path(t) }
             found.append(t)
         }
         for (i, t) in found.enumerated() {
@@ -359,11 +374,43 @@ extension MixAlign.Aligner {
         var lo = 0.0
         var hi = 0.0  // recording seconds the next track's middle is searched in
         var first = true
+        var prev: A.Item?  // the last track found
         for t in ts where t.hasAudio {
             progress("locating \(t.input.no). \(t.input.title)")
             hi = first ? t.dur + A.maxGapSec : hi + t.dur
             t.probes = pickProbes(t, 0.1, 0.9)
-            let res = locate(t, t.probes, lo, hi, A.tempoGrid(A.rMin, A.rMax), late: false)
+            var res: (A.Fit, Double)?
+            if let plan = t.input.plan, let p = prev, p.input.no == t.input.no - 1, let x = p.input.plan?.exitTime {
+                // the plan brings it in (its enter beat) as the previous track reaches its exit.
+                // Probes cover the whole track, densely (the window is narrow, and a live
+                // transition may be heard before or after the planned one); each stretch between
+                // planned jumps is searched where the plan puts it, the best kept.
+                if p.pieces.isEmpty { path(p) }
+                let at = p.recOf(x, end: dur)
+                t.probes = pickProbes(t, [0...t.dur], dense: true) ?? t.probes
+                let pc = Self.centre(t.probes).0 / A.fps
+                let played = plan.played
+                let before = played.indices.map { k in played[..<k].reduce(0) { $0 + $1.upperBound - $1.lowerBound } }
+                for (j, s) in played.enumerated() {
+                    let d = before[j] + pc - s.lowerBound  // probes' centre, from enter, as this stretch plays
+                    let wlo = max(at + min(d / A.rMin, d / A.rMax) - A.planSlackSec, 0)
+                    let whi = at + max(d / A.rMin, d / A.rMax) + A.planSlackSec
+                    if let r = locate(t, t.probes, wlo, whi, A.tempoGrid(A.rMin, A.rMax), late: false),
+                        res == nil || r.0.score > res!.0.score
+                    {
+                        res = r
+                    }
+                }
+                // the stretch it was found on: the one the plan puts nearest (the windows overlap)
+                if let f = res?.0 {
+                    t.stretch = played.indices.min { a, b in
+                        abs(f.offset - at - (before[a] - played[a].lowerBound) / f.r)
+                            < abs(f.offset - at - (before[b] - played[b].lowerBound) / f.r)
+                    }
+                }
+            } else {
+                res = locate(t, t.probes, lo, hi, A.tempoGrid(A.rMin, A.rMax), late: false)
+            }
             var rescued = false
             if let (fit, _) = res, fit.score >= A.rescue && fit.score < A.notFound {  // played only briefly?
                 t.global = fit
@@ -381,7 +428,9 @@ extension MixAlign.Aligner {
                 continue
             }
             first = false
+            prev = t
             t.global = fit
+            if t.input.plan != nil { path(t) }
             t.entry.confidence = (fit.score * 1e3).rounded() / 1e3
             t.entry.peakRatio = (ratio * 1e3).rounded() / 1e3
             t.entry.status = fit.score < A.lowConfidence ? A.lowConf : A.ok
@@ -392,20 +441,59 @@ extension MixAlign.Aligner {
             }
             if fit.r <= A.rMin + A.rStep / 2 || fit.r >= A.rMax - A.rStep / 2 {
                 t.entry.status = A.lowConf
-                t.entry.notes.append(String(format: "tempo ratio %.3f is at the edge of the CDJ range", fit.r))
+                t.entry.notes.append(String(format: "tempo ratio %.3f is at the edge of the searched range", fit.r))
             }
             lo = max(fit.offset, 0)  // where its beat 1 would play: the next track's middle comes later
             hi = fit.rec(t.dur) + A.maxGapSec
         }
     }
 
+    /// How a located track played. With a plan, one piece per planned stretch: the stretch
+    /// the global fit was found on plays by it, the others where the plan puts them, fitted on
+    /// their own probes when they're heard there (a trace can miss a jump made inside a
+    /// transition, and see one where a repetitive track lines up a phrase off). Without one
+    /// (or when it isn't known which stretch was found), traced through the recording.
+    func path(_ t: A.Item) {
+        guard let plan = t.input.plan, let g = t.global, !plan.played.isEmpty,
+            let j0 = t.stretch ?? (plan.played.count == 1 ? 0 : nil)
+        else {
+            trace(t)
+            return
+        }
+        let played = plan.played
+        if played.count == 1 {
+            t.pieces = [A.Piece(fit: g, from: 0)]
+            return
+        }
+        let before = played.indices.map { k in played[..<k].reduce(0) { $0 + $1.upperBound - $1.lowerBound } }
+        var pieces: [A.Piece] = []
+        for (i, s) in played.enumerated() {
+            let from = g.rec(played[j0].lowerBound + before[i] - before[j0])  // where stretch i starts
+            let f = A.Fit(offset: from - s.lowerBound / g.r, r: g.r, score: g.score)
+            if i == j0 {
+                pieces.append(A.Piece(fit: g, from: i == 0 ? 0 : from))
+                continue
+            }
+            // a stretch heard under the other track only (inside a transition), or shorter than a
+            // probe, can't be fitted: it plays where the plan puts it
+            var fit = f
+            if let ps = pickProbes(t, [s], dense: true) {
+                let at = f.rec(Self.centre(ps).0 / A.fps)
+                let rs = A.tempoGrid(g.r - A.rStep, g.r + A.rStep)
+                if let (lf, _) = locate(t, ps, at - 2, at + 2, rs, late: false), lf.score >= A.rescue { fit = lf }
+            }
+            pieces.append(A.Piece(fit: fit, from: i == 0 ? 0 : fit.rec(s.lowerBound)))
+        }
+        t.pieces = pieces
+    }
+
     /// The places a probe may start (track frames): the phrase starts and every 32 beats with
     /// a beat grid, and every 4 s regardless (a phrase grid can miss what was played).
     func probeStarts(_ t: A.Item, _ n: Int) -> [Int] {
         var starts: [Int] = []
-        if let r = t.input.rec, !r.beats.isEmpty {
-            for p in r.phrases where p.beat >= 1 && p.beat <= r.beats.count {
-                starts.append(Int((r.beats[p.beat - 1] * A.fps).rounded()))
+        if let r = t.input.grid, !r.beats.isEmpty {
+            for p in r.phrases {
+                starts.append(Int((r.beats[p - 1] * A.fps).rounded()))
             }
             for b in stride(from: 1, through: r.beats.count, by: 32) {
                 starts.append(Int((r.beats[b - 1] * A.fps).rounded()))
@@ -424,7 +512,7 @@ extension MixAlign.Aligner {
     /// Up to `maxProbes` probe windows between fractions lo and hi of the track: the busiest
     /// (largest channel variance) in each of `maxProbes` equal stretches, at least a probe
     /// length apart. A set plays only part of a track, so they must cover it all.
-    func pickProbes(_ t: A.Item, _ lo: Double, _ hi: Double) -> [A.Probe] {
+    func pickProbes(_ t: A.Item, _ lo: Double, _ hi: Double, count: Int = A.maxProbes) -> [A.Probe] {
         let n = t.env[0].count
         let from = Int(lo * Double(n))
         let to = Int(hi * Double(n))
@@ -433,7 +521,7 @@ extension MixAlign.Aligner {
             cs.append((s, t.env.reduce(0) { $0 + Self.variance($1[s..<s + m]) }))
         }
         if cs.isEmpty { cs.append((max(0, min(n - m, (from + to) / 2 - m / 2)), 1)) }  // a short track: its middle
-        let strata = max(1, min(A.maxProbes, (to - from) / m))
+        let strata = max(1, min(count, (to - from) / m))
         let span = Double(to - from) / Double(strata)
         var best = [(start: Int, v: Double)?](repeating: nil, count: strata)
         for c in cs {
@@ -445,6 +533,25 @@ extension MixAlign.Aligner {
             out.append(t.probeAt(c.start, m))
         }
         return out.sorted { $0.start < $1.start }
+    }
+
+    /// Probes as `pickProbes(_:_:_:)` picks them, but only where the plan plays the track
+    /// (track seconds): spread over the stretches by their length. Nil when none fit.
+    func pickProbes(_ t: A.Item, _ played: [ClosedRange<Double>], dense: Bool = false) -> [A.Probe]? {
+        let n = t.env[0].count
+        let spans = played.map { (Int($0.lowerBound * A.fps), min(Int($0.upperBound * A.fps), n)) }
+            .filter { $0.1 - $0.0 >= m }
+        let total = spans.reduce(0) { $0 + $1.1 - $1.0 }
+        if total == 0 { return nil }
+        var out: [A.Probe] = []
+        for (from, to) in spans {
+            let k =
+                dense
+                ? max(1, (to - from) / m)
+                : max(1, Int((Double(A.maxProbes * (to - from)) / Double(total)).rounded()))
+            out += pickProbes(t, Double(from) / Double(n), Double(to) / Double(n), count: k)
+        }
+        return out.isEmpty ? nil : out.sorted { $0.start < $1.start }
     }
 
     /// The probes' mean start frame and the furthest any is from it.
@@ -612,8 +719,8 @@ extension MixAlign.Aligner {
         return A.topMean(per, A.agreeOf(probes.count))
     }
 
-    /// Searches centre positions within three frames of rc (quarter frames), then tempo ratios
-    /// within a grid step of r (tenth steps), then the positions again, for the best
+    /// Searches tempo ratios within a grid step of r (twentieth steps) together with centre
+    /// positions within four frames of rc (half frames), then each more finely, for the best
     /// unfiltered fit.
     func refine(_ probes: [A.Probe], _ pc: Double, _ rc0: Double, _ r0: Double) -> A.Fit {
         var rc = rc0
@@ -628,14 +735,30 @@ extension MixAlign.Aligner {
                 dc += 0.25
             }
         }
-        byPos()
-        let rBase = r
-        var dr = -A.rStep
-        while dr <= A.rStep + 1e-12 {
-            let v = score(probes, pc, rc, rBase + dr)
-            if v > best { (r, best) = (rBase + dr, v) }
-            dr += A.rStep / 10
+        // tempo steps fine enough that probes far from the centre move under a frame each
+        // (a coarser step can fall between the right ratio's neighbours)
+        func byRatio(_ span: Double, _ steps: Int) {
+            let rBase = r
+            for k in -steps...steps {
+                let rr = rBase + span * Double(k) / Double(steps)
+                let v = score(probes, pc, rc, rr)
+                if v > best { (r, best) = (rr, v) }
+            }
         }
+        // tempo and position together first: with a wrong ratio the best position is biased
+        // towards whichever probes still line up, and a ratio search from there can't recover
+        let (c0, r0) = (rc, r)
+        for k in -20...20 {
+            let rr = r0 + A.rStep * Double(k) / 20
+            var dc = -4.0
+            while dc <= 4 {
+                let v = score(probes, pc, c0 + dc / A.fps, rr)
+                if v > best { (rc, r, best) = (c0 + dc / A.fps, rr, v) }
+                dc += 0.5
+            }
+        }
+        byPos()
+        byRatio(A.rStep / 20, 10)
         byPos()
         return A.Fit(offset: rc - pc / A.fps / r, r: r, score: best)
     }

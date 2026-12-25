@@ -8,31 +8,6 @@ import Testing
 
 @testable import AutoDJKit
 
-/// Writes stereo audio as 16-bit WAV.
-func writeWAV(_ y: Stereo, to path: String, sampleRate: Double = 44100) throws {
-    let settings: [String: Any] = [
-        AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: sampleRate, AVNumberOfChannelsKey: 2,
-        AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false,
-    ]
-    let f = try AVAudioFile(
-        forWriting: URL(fileURLWithPath: path), settings: settings, commonFormat: .pcmFormatFloat32, interleaved: false)
-    let b = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: AVAudioFrameCount(y.count))!
-    b.frameLength = AVAudioFrameCount(y.count)
-    y.l.withUnsafeBufferPointer { b.floatChannelData![0].update(from: $0.baseAddress!, count: y.count) }
-    y.r.withUnsafeBufferPointer { b.floatChannelData![1].update(from: $0.baseAddress!, count: y.count) }
-    try f.write(from: b)
-}
-
-/// A sine wave, optionally with silence before and after (seconds).
-func tone(_ hz: Double, _ sec: Double, sampleRate: Double = 44100, before: Double = 0, after: Double = 0) -> Stereo {
-    let n0 = Int(before * sampleRate)
-    let n1 = Int(sec * sampleRate)
-    let n2 = Int(after * sampleRate)
-    var v = [Float](repeating: 0, count: n0 + n1 + n2)
-    for i in 0..<n1 { v[n0 + i] = Float(sin(2 * .pi * hz * Double(i) / sampleRate) * 0.5) }
-    return Stereo(l: v, r: v)
-}
-
 @Suite struct AlignmentTests {
     @Test func times() throws {
         for s in [0, 1.2344, 59.9996, 3723.456] {
@@ -86,9 +61,9 @@ func tone(_ hz: Double, _ sec: Double, sampleRate: Double = 44100, before: Doubl
             }
         }
         let inputs = [
-            MixAlign.Input(no: 1, id: "a", title: "A", rec: nil, frames: frames(A)),
-            MixAlign.Input(no: 2, id: "c", title: "C", rec: nil, frames: frames(C)),
-            MixAlign.Input(no: 3, id: "b", title: "B", rec: nil, frames: frames(B)),
+            MixAlign.Input(no: 1, id: "a", title: "A", grid: nil, frames: frames(A)),
+            MixAlign.Input(no: 2, id: "c", title: "C", grid: nil, frames: frames(C)),
+            MixAlign.Input(no: 3, id: "b", title: "B", grid: nil, frames: frames(B)),
         ]
         let es = MixAlign.align(
             frames(rec), inputs, sampleRate: Int(Features.sr), samples: Int64(rec.count * Features.hop))
@@ -99,87 +74,157 @@ func tone(_ hz: Double, _ sec: Double, sampleRate: Double = 44100, before: Doubl
         #expect(abs(try MixAlign.parseTime(es[2].cut) - Double(at + 300) / fps) <= 0.5)
     }
 
-    // The test set: demo songs as 88-bar extended mixes, mixed at a fixed 126 BPM (the songs are
-    // 123-125: every track plays at r != 1). Each transition starts the next track at its beat 1
-    // on the outgoing track's beat 257 and swaps the bass on the incoming beat 65. Track 2 jumps
-    // back 64 beats from beat 209 to beat 145, in its solo middle, and the history lists a track
-    // between 2 and 3 that was never played.
+    // The test set: four songs as 88-bar extended mixes, mixed at a fixed 126 BPM by resampling
+    // (the songs are 123-124: every track plays at r != 1). Each transition starts the next track
+    // at its beat 1 on the outgoing track's beat 257 and swaps the bass on the incoming beat 65:
+    // until then the incoming track plays at half level, after it the outgoing one is gone.
+    // Track 2 jumps back 64 beats from beat 209 to beat 145, in its solo middle, and the mix lists
+    // a track between 2 and 3 that was never played.
     static let mixBPM = 126.0
     static let gBeat = 257
     static let swapBeat = 65
-    static let layout = Synth.Layout(intro: 8, groove: 16, main: 24, breakdown: 8, drop: 24, outro: 8)
+
+    /// y played at rate r (linear interpolation: faster and higher, like a turntable).
+    static func resample(_ y: Stereo, _ r: Double) -> Stereo {
+        let n = Int(Double(y.count - 1) / r)
+        var out = Stereo(count: n)
+        for i in 0..<n {
+            let x = Double(i) * r
+            let j = Int(x)
+            let f = Float(x - Double(j))
+            out.l[i] = y.l[j] + (y.l[j + 1] - y.l[j]) * f
+            out.r[i] = y.r[j] + (y.r[j + 1] - y.r[j]) * f
+        }
+        return out
+    }
+
+    /// The rendered set: its inputs, the played tracks, where each starts and swaps in
+    /// (recording seconds), their tempo ratios, and the mix's path.
+    struct Rendered {
+        var inputs: [MixAlign.Input]
+        var played: [(song: Synth.Song, audio: Stereo, grid: Grid)]
+        var starts: [Double]
+        var rates: [Double]
+        var swaps: [Double]
+        var path: String
+    }
+
+    static func renderSet() throws -> Rendered {
+        let dir = try tempDir()
+        let sr = Synth.sr
+        var inputs: [MixAlign.Input] = []
+        var played: [(song: Synth.Song, audio: Stereo, grid: Grid)] = []
+        for (i, (title, song)) in TestSongs.songs.enumerated() {
+            let y = Synth.render(song)
+            let path = dir + "/\(i + 1).wav"
+            try writeWAV(y, to: path)
+            let g = TestSongs.grid(song, frames: y.count)
+            inputs.append(
+                MixAlign.Input(
+                    no: i + 1, id: String(i + 1), title: title, grid: g, frames: try Features.decodeFrames(path)))
+            if i != 2 { played.append((song, y, g)) }
+        }
+        // track 2 plays beats 1-208, then 145 to the end
+        func at(_ g: Grid, _ beat: Int) -> Int { Int((g.beats[beat - 1] * sr).rounded()) }
+        let g2 = played[1].grid
+        let a2 = played[1].audio
+        played[1].audio = Stereo(
+            l: Array(a2.l[0..<at(g2, 209)] + a2.l[at(g2, 145)...]),
+            r: Array(a2.r[0..<at(g2, 209)] + a2.r[at(g2, 145)...]))
+        // where each track starts (recording seconds) and its tempo ratio
+        var starts: [Double] = [1]
+        var rates: [Double] = []
+        var swaps: [Double] = []
+        for (k, p) in played.enumerated() {
+            let r = Self.mixBPM / p.song.bpm
+            rates.append(r)
+            if k == 0 { continue }
+            let a = played[k - 1]
+            let loop = k - 1 == 1 ? 64 : 0  // beat 257 of track 2 plays 64 beats later
+            let start = starts[k - 1] + a.grid.beats[Self.gBeat - 1 + loop] / rates[k - 1]
+            starts.append(start)
+            swaps.append(start + p.grid.beats[Self.swapBeat - 1] / r)
+        }
+        var mix = Stereo(count: 0)
+        for (k, p) in played.enumerated() {
+            let y = Self.resample(p.audio, rates[k])
+            let o = Int(starts[k] * sr)
+            if mix.count < o + y.count {
+                mix.l += [Float](repeating: 0, count: o + y.count - mix.count)
+                mix.r += [Float](repeating: 0, count: o + y.count - mix.r.count)
+            }
+            let swapIn = k > 0 ? Int(swaps[k - 1] * sr) : 0
+            let swapOut = k < swaps.count ? Int(swaps[k] * sr) : Int.max
+            for i in 0..<y.count where o + i < swapOut {
+                let g: Float = o + i < swapIn ? 0.35 : 0.7
+                mix.l[o + i] += y.l[i] * g
+                mix.r[o + i] += y.r[i] * g
+            }
+        }
+        let path = dir + "/mix.wav"
+        try writeWAV(mix, to: path)
+        return Rendered(inputs: inputs, played: played, starts: starts, rates: rates, swaps: swaps, path: path)
+    }
 
     @Test func alignRenderedSet() async throws {
-        let dir = try tempDir()
-        var ts: [Track] = []
-        for (i, k) in [0, 1, 4, 3].enumerated() {  // Low Sun, Glasshouse, Copper Wire (never played), Night Bus
-            var d = Demo.tracks[k]
-            d.song.layout = Self.layout
-            d.no = i + 1
-            let path = dir + "/\(i + 1).wav"
-            let y = Synth.render(d.song)
-            try writeWAV(y, to: path)
-            var t = Demo.analyse(d, path: path, frames: y.count)
-            t.length = Double(t.beats.count) * 60 / d.song.bpm + 2
-            ts.append(t)
-        }
-        ts[1].cues = [Cue(kind: 1, t: ts[1].beats[144], name: "JUMP"), Cue(kind: 0, t: ts[1].beats[208], name: "JUMP")]
-        let played = [ts[0], ts[1], ts[3]]
-        let order = played.enumerated().map {
-            PlaylistTrack(no: $0 + 1, id: $1.id, title: $1.title, bpm: $1.bpm, key: "")
-        }
-        var acts = played.map { SetAction(id: $0.id, title: $0.title) }
-        for i in acts.indices {
-            acts[i].e = Slot(name: "E", beat: 1, status: .new)
-            if i + 1 < acts.count { acts[i].g = Slot(name: "G", beat: Self.gBeat, status: .new) }
-            if i > 0 { acts[i].swap = Self.swapBeat }
-        }
-        let recs = Dictionary(uniqueKeysWithValues: played.map { ($0.id, $0) })
-        let res = SetResult(
-            playlist: "Test", report: "", order: order, actions: acts, recs: recs, clashes: 0, keyChecks: [],
-            suggested: [0, 1, 2], suggestedCost: 0, cache: TransitionCache())
-        let plan = PreviewPlan(res, bpm: Self.mixBPM)
-        var chunks: [String] = []
-        for try await ev in SetRenderer(cacheDir: dir + "/renders").render(plan, pairs: false) {
-            if case .mixChunk(let c) = ev { chunks.append(c.file) }
-        }
-        let mix = dir + "/mix.wav"
-        try PreviewExport.encode(chunks, to: mix, format: .wav)
-
-        let audio = try MixExport.probe(mix)
-        let recF = try Features.decodeFrames(mix)
-        let inputs = try ts.map { t in
-            MixAlign.Input(no: Int(t.id)!, id: t.id, title: t.title, rec: t, frames: try Features.decodeFrames(t.path))
-        }
-        let es = MixAlign.align(recF, inputs, sampleRate: audio.sampleRate, samples: audio.samples)
+        let set = try Self.renderSet()
+        let (played, starts, rates, swaps) = (set.played, set.starts, set.rates, set.swaps)
+        let audio = try MixExport.probe(set.path)
+        let recF = try Features.decodeFrames(set.path)
+        let es = MixAlign.align(recF, set.inputs, sampleRate: audio.sampleRate, samples: audio.samples)
         for (i, e) in es.enumerated() { #expect(e.located == (i != 2), "track \(e.no): \(e.status) \(e.notes)") }
         #expect(es[2].status == MixAlign.notFoundState && !es[2].kept)
 
-        let segs = plan.mix
         let spb = 60 / Self.mixBPM
         let playedEntries = [es[0], es[1], es[3]]
-        for (k, seg) in segs.enumerated() {
-            let e = playedEntries[k]
-            let truthIn = seg.clock.out0 - seg.clock.src0 / seg.clock.rate
-            if k != 1, let f = e.inFit {
-                #expect(abs(f.offset - truthIn) <= 0.1 && abs(f.r - seg.clock.rate) <= 0.002, "\(e.title): \(f)")
+        for (k, e) in playedEntries.enumerated() {
+            // the global fit: where a track comes in under another is ambiguous by whole phrases
+            // in these songs (their bars repeat exactly), so the trace's first piece can be a
+            // phrase off
+            if k != 1, let f = e.fit {
+                #expect(
+                    abs(f.offset - starts[k]) <= 0.1 && abs(f.r - rates[k]) <= 0.002,
+                    "\(e.title): \(f), played from \(starts[k]) at \(rates[k])")
             }
             if k == 0 {
                 #expect(e.cut == "0:00:00.000")
                 continue
             }
-            let swap = segs[k - 1].swapT!
-            #expect(abs(try MixAlign.parseTime(e.cut) - swap) <= spb, "\(e.title): cut \(e.cut), swap \(swap)")
-            let tr = try #require(e.transition)
-            #expect((tr.e - 1) % SetPlanner.phrase == 0, "\(e.title): \(tr)")
-            if k == 2 {
-                #expect(tr.e <= Self.swapBeat && tr.g - tr.e == Self.gBeat - 1 && tr.bassSwap == Self.swapBeat, "\(tr)")
-            }
+            #expect(
+                abs(try MixAlign.parseTime(e.cut) - swaps[k - 1]) <= spb,
+                "\(e.title): cut \(e.cut), swap \(swaps[k - 1])")
         }
         // the loop: track 2 ends 64 of its beats later than it started
-        let seg = segs[1]
-        let truthOut = seg.clock.out0 - seg.clock.src0 / seg.clock.rate + 64 * 60 / ts[1].bpm / seg.clock.rate
+        let truthOut = starts[1] + 64 * 60 / played[1].song.bpm / rates[1]
         #expect(abs((playedEntries[1].outFit?.offset ?? 0) - truthOut) <= 0.1)
+    }
+
+    /// With the mix's plan (as DJ.Studio's reader gives it), each track is searched where the
+    /// plan brings it in and cut exactly at its planned bass swap, through track 2's jump.
+    @Test func alignRenderedSetWithPlan() async throws {
+        var set = try Self.renderSet()
+        for i in set.inputs.indices {
+            guard let g = set.inputs[i].grid else { continue }
+            // track 2 plays beats 1-208, then 145 on, and its exit (beat 257) comes 64 beats later
+            let numbers = i == 1 ? Array(0..<208) + Array(144..<g.beats.count) : Array(g.beats.indices)
+            let beats = numbers.map { g.beats[$0] }
+            let exit = Self.gBeat - 1 + (i == 1 ? 64 : 0)
+            set.inputs[i].plan = MixAlign.Plan(
+                beats: beats, numbers: numbers, enter: 0, exit: i == set.inputs.count - 1 ? nil : exit, fadeOut: 64,
+                swap: i == 0 ? nil : Double(Self.swapBeat - 1))
+        }
+        let audio = try MixExport.probe(set.path)
+        let recF = try Features.decodeFrames(set.path)
+        let es = MixAlign.align(recF, set.inputs, sampleRate: audio.sampleRate, samples: audio.samples)
+        for (i, e) in es.enumerated() { #expect(e.located == (i != 2), "track \(e.no): \(e.status) \(e.notes)") }
+        let playedEntries = [es[0], es[1], es[3]]
+        #expect(playedEntries[0].cut == "0:00:00.000")
+        for k in 1..<playedEntries.count {
+            let e = playedEntries[k]
+            #expect(
+                abs(try MixAlign.parseTime(e.cut) - set.swaps[k - 1]) <= 0.02,
+                "\(e.title): cut \(e.cut), planned swap \(set.swaps[k - 1])")
+        }
     }
 
     @Test func alignmentFileKeepsEdits() throws {
@@ -191,8 +236,8 @@ func tone(_ hz: Double, _ sec: Double, sampleRate: Double = 44100, before: Doubl
         e2.cutSample = 441_000
         e2.cut = MixAlign.formatTime(10)
         var f = AlignmentFile(
-            history: "H", date: "2026-11-07", recording: "/r.wav", sampleRate: 44100, channels: 2, samples: 44100 * 60,
-            tracks: [e1, e2])
+            mix: "M", mixID: "m", mixVersion: "v", recording: "/r.wav", sampleRate: 44100, channels: 2,
+            samples: 44100 * 60, tracks: [e1, e2])
         #expect(!f.tracks[1].edited(sampleRate: 44100))
         f.tracks[1].cut = "0:00:12.000"  // edited by hand
         #expect(f.tracks[1].edited(sampleRate: 44100))
@@ -241,7 +286,7 @@ func tone(_ hz: Double, _ sec: Double, sampleRate: Double = 44100, before: Doubl
         var e4 = entry(4, "13", "Three/Four", MixAlign.noAudio, at: nil)
         e4.cut = "0:00:21.250"
         let f = AlignmentFile(
-            history: "H", date: "2026-11-07", recording: rec, sampleRate: sr, channels: 2, samples: a.samples,
+            mix: "M", mixID: "m", mixVersion: "v", recording: rec, sampleRate: sr, channels: 2, samples: a.samples,
             tracks: [
                 entry(1, "10", "One", MixAlign.ok, at: 0), entry(2, "11", "Gone", MixAlign.notFoundState, at: nil),
                 entry(3, "12", "Two", MixAlign.ok, at: 10.5), e4,
@@ -317,68 +362,11 @@ func tone(_ hz: Double, _ sec: Double, sampleRate: Double = 44100, before: Doubl
         e2.cutSample = 6 * sr
         e2.cut = MixAlign.formatTime(6)
         let f = AlignmentFile(
-            history: "", date: "", recording: rec, sampleRate: a.sampleRate, channels: a.channels, samples: a.samples,
-            tracks: [e1, e2])
+            mix: "", mixID: "", mixVersion: "", recording: rec, sampleRate: a.sampleRate, channels: a.channels,
+            samples: a.samples, tracks: [e1, e2])
         var ts = try MixExport.plan(f, tags: [:], outDir: dir)
         try MixExport.trimSilence(f, &ts, recording: rec)
         func near(_ got: Int64, _ want: Double) -> Bool { abs(Double(got) / Double(sr) - want) < 0.005 }
         #expect(near(ts[0].start, 1.49) && ts[0].end == 6 * sr && ts[1].start == 6 * sr && near(ts[1].end, 11.5))
-    }
-}
-
-@Suite struct DemoTests {
-    @Test func analysePhrases() {
-        let tr = Demo.tracks[0]  // standard layout: 112 bars at 124 BPM
-        let step = 44100 * 60 / 124.0 / 4
-        let r = Demo.analyse(tr, path: "x.aiff", frames: Int(112 * 16 * step) + 2 * 44100)
-        #expect(
-            r.phrases == [
-                Phrase(beat: 1, label: "Intro"), Phrase(beat: 65, label: "Up"), Phrase(beat: 129, label: "Chorus"),
-                Phrase(beat: 193, label: "Down"), Phrase(beat: 257, label: "Chorus"),
-                Phrase(beat: 321, label: "Chorus"),
-                Phrase(beat: 385, label: "Outro"),
-            ])
-        #expect(r.beats.count == 452 && r.beats[4] == 4 * 60 / 124.0 && r.bnum[4] == 1 && r.bnum[7] == 4)
-    }
-
-    /// The imported order has exactly one key clash, which the suggested order resolves.
-    @Test func keyClashIsPlanted() {
-        let order = Demo.order
-        for (i, t) in Demo.tracks.enumerated() {
-            #expect(t.no == i + 1 && Camelot(t.key) != nil)
-        }
-        func clashes(_ o: [PlaylistTrack]) -> Int { Keys.checkOrder(o).filter { !$0.move.ok }.count }
-        #expect(clashes(order) == 1)
-        let (sug, _) = Keys.suggestOrder(order.map { Keys.Item(key: $0.key, bpm: $0.bpm) }, keepFirst: true)
-        #expect(clashes(sug.map { order[$0] }) == 0)
-    }
-
-    @Test func toneLeadFollowsTheChords() {
-        let notes = Demo.toneLead(Demo.progWalk, Demo.motifCall)
-        #expect(notes.count == 4 * Demo.motifCall.count)
-        // bar 2 (Dm9, voiced 53 57 60 62 64): index 4 is E4, an octave up
-        let n = notes[Demo.motifCall.count]
-        #expect(n.step == 16 && n.midi == 76)
-    }
-
-    /// A song small enough to render in a test: 26 fast bars.
-    static let short = Synth.Song(
-        bpm: 300, seed: 3, prog: Array(repeating: Synth.Chord(root: 33, notes: [57, 64]), count: 4),
-        lead: [Synth.Note(step: 0, midi: 76, len: 2), Synth.Note(step: 20, midi: 72, len: 2)],
-        bass: [Synth.Hit(step: 2, interval: 0, len: 1.6, gain: 0.55)], stabs: [0],
-        layout: Synth.Layout(intro: 2, groove: 9, main: 1, breakdown: 5, drop: 1, outro: 8))
-
-    @Test func synthIsDeterministicWithLengthAndLevel() {
-        let a = Synth.render(Self.short)
-        #expect(a == Synth.render(Self.short))
-        let step = Synth.sr * 60 / 300 / 4
-        #expect(a.count == Int(26 * 16 * step) + Int(2 * Synth.sr))
-        let peak = max(a.l.map(abs).max()!, a.r.map(abs).max()!)
-        #expect(!a.l.contains { $0.isNaN } && abs(peak - 0.89) < 1e-6)
-    }
-
-    @Test func sections() {
-        let s = Synth.Layout(intro: 16, groove: 16, main: 16, breakdown: 16, drop: 32, outro: 16).sections
-        #expect(s == Synth.Sections(groove: 16, main: 32, breakdown: 48, drop: 64, outro: 96, end: 112))
     }
 }

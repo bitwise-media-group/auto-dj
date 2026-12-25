@@ -4,15 +4,15 @@
 @preconcurrency import AVFoundation
 import Foundation
 
-/// Cuts a set recording into one tagged AAC (.m4a) file per track at the cuts the alignment
-/// planned, and writes a cue sheet and a tracklist for the whole recording (port of
-/// internal/mixexport, docs/decisions/0017-split-recordings-by-alignment.md).
+/// Cuts a mix recording into one tagged AAC (.m4a) file per track at the cuts the alignment
+/// planned, and writes a cue sheet and a tracklist for the whole recording
+/// (docs/decisions/0017-split-recordings-by-alignment.md).
 ///
 /// The recording is read once and split at exact samples, so the files join back up into the
 /// recording with nothing lost or doubled; each file is checked to play exactly its samples
 /// (its priming and padding are trimmed by the container, which is what gapless players read).
 /// Each file keeps the track's own tags (title, artist, composer, genre, label as grouping,
-/// comment); the album is the set, its album artist the DJ, and every file carries the set's
+/// comment); the album is the mix, its album artist the DJ, and every file carries the album's
 /// cover.
 public enum MixExport {
     /// A recording's format.
@@ -37,7 +37,7 @@ public enum MixExport {
     public struct Options: Sendable {
         public var recording: String
         public var outDir: String
-        /// The set's name.
+        /// The album's name.
         public var album: String
         /// The album artist.
         public var dj: String
@@ -74,7 +74,7 @@ public enum MixExport {
 
         /// The track's artist, "Unknown Artist" when the library has none.
         public var artist: String { orUnknown(tags.artist, "Unknown Artist") }
-        /// The track's title from the library, else the history's.
+        /// The track's title from the library, else the alignment's.
         public var title: String { orUnknown(tags.title, orUnknown(entry.title, "Unknown Title")) }
     }
 
@@ -287,6 +287,7 @@ public enum MixExport {
         public var file: String
         public var status: String
         public var duration: String
+        public var isrc: String?
     }
 
     /// The timestamped tracklist (text) and its JSON form.
@@ -299,7 +300,8 @@ public enum MixExport {
                 TracklistEntry(
                     n: t.n, start: hms(t.start, f.sampleRate), artist: t.artist, title: t.title, id: t.entry.id,
                     file: (t.file as NSString).lastPathComponent, status: t.entry.status,
-                    duration: MixAlign.formatTime(Double(t.end - t.start) / Double(f.sampleRate))))
+                    duration: MixAlign.formatTime(Double(t.end - t.start) / Double(f.sampleRate)),
+                    isrc: t.tags.isrc.isEmpty ? nil : t.tags.isrc))
         }
         return (b, out)
     }

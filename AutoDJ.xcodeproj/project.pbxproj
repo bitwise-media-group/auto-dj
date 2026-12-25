@@ -8,23 +8,12 @@
 
 /* Begin PBXBuildFile section */
 		01886EB79F49BA60B00BFECD /* AutoDJCommands in Frameworks */ = {isa = PBXBuildFile; productRef = DE5A559BEF8C3B6019F15983 /* AutoDJCommands */; };
-		02A9E6F8ED1630C9222CFA75 /* RecordingViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2522D71F06884F40ED38F7A1 /* RecordingViews.swift */; };
 		1500A72F4F8735EA7168A79D /* AutoDJCLI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 025F0348695468E8A6678B2D /* AutoDJCLI.swift */; };
-		1D8526D405F6D3476CDF905C /* TrackTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11B94CF4A378072FDDCA25C /* TrackTimeline.swift */; };
-		25B704FB958B2A5D436DFA5F /* MixTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E757707597836206FF432CD /* MixTimelineView.swift */; };
-		3160CDD5F03FE6E25063F796 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A081A4BC4977D8BEEA820E7C /* AppModel.swift */; };
-		410032D33B4E201C12E2266B /* CueStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36698EFC44AB5281775E1D65 /* CueStyle.swift */; };
-		47D681E44E7D1C7524EB34D6 /* ImportViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6935D0271A8CEAC648198898 /* ImportViews.swift */; };
 		48CCD275B7ADCFCF88695A60 /* AutoDJApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CA90063DF2177546E9B37AC /* AutoDJApp.swift */; };
-		69D974413D654D453EBB2D86 /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = C211137FF3FCB5E2385705D1 /* Player.swift */; };
 		7B734E71692290F2606F0E9C /* auto-dj in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = 6CE07AF8813F8F55F879FA20 /* auto-dj */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		7ECFFF8DE9CE2E6F329E28C5 /* TrackTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D7A2A529FB11CEAECCC8917 /* TrackTable.swift */; };
+		90B72F646B76B2F8EA92EE9F /* AlbumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 840227D5C6EB156EB50334A7 /* AlbumView.swift */; };
 		919378F2875B2593D2F1E34E /* AutoDJKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4C3D71A47376925D190145DD /* AutoDJKit */; };
-		91C088B79AF191E2B4D7F4C4 /* BuildViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4234CA7B6A93B3743992C85 /* BuildViews.swift */; };
 		B1768DC7D90506BBC2192A0D /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 94F6C66B04C9123E29E93D16 /* AppIcon.icon */; };
-		B27F48D1ECD7740DFCA76EAA /* SetModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 327760C081D67E591606BA02 /* SetModel.swift */; };
-		B616C977BDD6DB6B0D2A82D1 /* SetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0E1537D07A8691B6032A862 /* SetsView.swift */; };
-		D928EDC13585913DDEBEA050 /* LibraryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6459D9A3FBC89B93BD323FC5 /* LibraryViews.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -54,24 +43,13 @@
 /* Begin PBXFileReference section */
 		025F0348695468E8A6678B2D /* AutoDJCLI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoDJCLI.swift; sourceTree = "<group>"; };
 		0B25E560AB041B2C5EBFD96F /* auto-dj */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "auto-dj"; path = .; sourceTree = SOURCE_ROOT; };
-		2522D71F06884F40ED38F7A1 /* RecordingViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingViews.swift; sourceTree = "<group>"; };
-		327760C081D67E591606BA02 /* SetModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetModel.swift; sourceTree = "<group>"; };
-		36698EFC44AB5281775E1D65 /* CueStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CueStyle.swift; sourceTree = "<group>"; };
 		438228789972237719B18BE8 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
-		4E757707597836206FF432CD /* MixTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MixTimelineView.swift; sourceTree = "<group>"; };
 		592955780A05E335E68468AF /* AutoDJ.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AutoDJ.entitlements; sourceTree = "<group>"; };
-		6459D9A3FBC89B93BD323FC5 /* LibraryViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryViews.swift; sourceTree = "<group>"; };
-		6935D0271A8CEAC648198898 /* ImportViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportViews.swift; sourceTree = "<group>"; };
 		6CA90063DF2177546E9B37AC /* AutoDJApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoDJApp.swift; sourceTree = "<group>"; };
 		6CE07AF8813F8F55F879FA20 /* auto-dj */ = {isa = PBXFileReference; includeInIndex = 0; path = "auto-dj"; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B2F148C0AC18A31D670285C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		8D7A2A529FB11CEAECCC8917 /* TrackTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackTable.swift; sourceTree = "<group>"; };
+		840227D5C6EB156EB50334A7 /* AlbumView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumView.swift; sourceTree = "<group>"; };
 		94F6C66B04C9123E29E93D16 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
-		A081A4BC4977D8BEEA820E7C /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
-		B0E1537D07A8691B6032A862 /* SetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetsView.swift; sourceTree = "<group>"; };
-		C11B94CF4A378072FDDCA25C /* TrackTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackTimeline.swift; sourceTree = "<group>"; };
-		C211137FF3FCB5E2385705D1 /* Player.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Player.swift; sourceTree = "<group>"; };
-		C4234CA7B6A93B3743992C85 /* BuildViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildViews.swift; sourceTree = "<group>"; };
 		CBF8FBDB64CF98BDBA2ED7EF /* AutoDJ.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AutoDJ.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -166,21 +144,10 @@
 		C9AE05CCDD4B944C2D9456E4 /* AutoDJ */ = {
 			isa = PBXGroup;
 			children = (
-				A081A4BC4977D8BEEA820E7C /* AppModel.swift */,
+				840227D5C6EB156EB50334A7 /* AlbumView.swift */,
 				592955780A05E335E68468AF /* AutoDJ.entitlements */,
 				6CA90063DF2177546E9B37AC /* AutoDJApp.swift */,
-				C4234CA7B6A93B3743992C85 /* BuildViews.swift */,
-				36698EFC44AB5281775E1D65 /* CueStyle.swift */,
-				6935D0271A8CEAC648198898 /* ImportViews.swift */,
 				7B2F148C0AC18A31D670285C /* Info.plist */,
-				6459D9A3FBC89B93BD323FC5 /* LibraryViews.swift */,
-				4E757707597836206FF432CD /* MixTimelineView.swift */,
-				C211137FF3FCB5E2385705D1 /* Player.swift */,
-				2522D71F06884F40ED38F7A1 /* RecordingViews.swift */,
-				327760C081D67E591606BA02 /* SetModel.swift */,
-				B0E1537D07A8691B6032A862 /* SetsView.swift */,
-				8D7A2A529FB11CEAECCC8917 /* TrackTable.swift */,
-				C11B94CF4A378072FDDCA25C /* TrackTimeline.swift */,
 			);
 			path = AutoDJ;
 			sourceTree = "<group>";
@@ -296,19 +263,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				3160CDD5F03FE6E25063F796 /* AppModel.swift in Sources */,
+				90B72F646B76B2F8EA92EE9F /* AlbumView.swift in Sources */,
 				48CCD275B7ADCFCF88695A60 /* AutoDJApp.swift in Sources */,
-				91C088B79AF191E2B4D7F4C4 /* BuildViews.swift in Sources */,
-				410032D33B4E201C12E2266B /* CueStyle.swift in Sources */,
-				47D681E44E7D1C7524EB34D6 /* ImportViews.swift in Sources */,
-				D928EDC13585913DDEBEA050 /* LibraryViews.swift in Sources */,
-				25B704FB958B2A5D436DFA5F /* MixTimelineView.swift in Sources */,
-				69D974413D654D453EBB2D86 /* Player.swift in Sources */,
-				02A9E6F8ED1630C9222CFA75 /* RecordingViews.swift in Sources */,
-				B27F48D1ECD7740DFCA76EAA /* SetModel.swift in Sources */,
-				B616C977BDD6DB6B0D2A82D1 /* SetsView.swift in Sources */,
-				7ECFFF8DE9CE2E6F329E28C5 /* TrackTable.swift in Sources */,
-				1D8526D405F6D3476CDF905C /* TrackTimeline.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

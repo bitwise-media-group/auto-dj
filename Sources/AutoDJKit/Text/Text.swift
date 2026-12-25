@@ -3,8 +3,7 @@
 
 import Foundation
 
-/// The string formatting the reports need, counted in Unicode scalars like Python's slicing
-/// and format widths (port of internal/text).
+/// The string formatting the reports and file names need, counted in Unicode scalars.
 public enum Text {
     /// The first n characters of s (Python's s[:n]).
     public static func truncate(_ s: String, _ n: Int) -> String {
@@ -36,15 +35,7 @@ public enum Text {
         r.properties.generalCategory == .decimalNumber
     }
 
-    /// Go's unicode.IsNumber (Nd, Nl, No).
-    static func isNumber(_ r: Unicode.Scalar) -> Bool {
-        switch r.properties.generalCategory {
-        case .decimalNumber, .letterNumber, .otherNumber: true
-        default: false
-        }
-    }
-
-    /// Go's unicode.IsSpace.
+    /// White space, as a file name sees it (Latin-1 spaces, then Unicode's).
     static func isSpace(_ r: Unicode.Scalar) -> Bool {
         switch r.value {
         case 0x09...0x0D, 0x20, 0x85, 0xA0: return true
@@ -53,7 +44,7 @@ public enum Text {
     }
 
     /// A folder name from s: lower case, each run of anything but letters and digits turned
-    /// into one '-' ("Melodic Dark (Live)" -> "melodic-dark-live"); "set" when nothing is left.
+    /// into one '-' ("Full Circle (Live)" -> "full-circle-live"); "mix" when nothing is left.
     public static func slug(_ s: String) -> String {
         var out = String.UnicodeScalarView()
         var dash = false
@@ -66,7 +57,7 @@ public enum Text {
                 dash = true
             }
         }
-        return out.isEmpty ? "set" : String(out)
+        return out.isEmpty ? "mix" : String(out)
     }
 
     /// s made safe as one path element on macOS, Windows and Linux: Unicode NFC, runs of white

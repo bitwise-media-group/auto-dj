@@ -4,8 +4,7 @@
 import Accelerate
 import Foundation
 
-/// The envelopes and correlations the recording alignment works on (port of
-/// internal/mixalign/signal.go).
+/// The envelopes and correlations the recording alignment works on.
 enum Signal {
     /// The envelopes the tracks are located by, one per row, each z-scored over the whole
     /// signal: the low- and high-band spectral flux (feature columns 4 and 5, with their
