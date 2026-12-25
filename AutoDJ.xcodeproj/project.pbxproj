@@ -14,6 +14,7 @@
 		90B72F646B76B2F8EA92EE9F /* AlbumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 840227D5C6EB156EB50334A7 /* AlbumView.swift */; };
 		919378F2875B2593D2F1E34E /* AutoDJKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4C3D71A47376925D190145DD /* AutoDJKit */; };
 		B1768DC7D90506BBC2192A0D /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 94F6C66B04C9123E29E93D16 /* AppIcon.icon */; };
+		D7984D907AE7721F32C79B65 /* FileDropTargets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B3D64EDABEAE5D0B6B7BBAF /* FileDropTargets.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -45,6 +46,7 @@
 		0B25E560AB041B2C5EBFD96F /* auto-dj */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "auto-dj"; path = .; sourceTree = SOURCE_ROOT; };
 		438228789972237719B18BE8 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
 		592955780A05E335E68468AF /* AutoDJ.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AutoDJ.entitlements; sourceTree = "<group>"; };
+		6B3D64EDABEAE5D0B6B7BBAF /* FileDropTargets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDropTargets.swift; sourceTree = "<group>"; };
 		6CA90063DF2177546E9B37AC /* AutoDJApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoDJApp.swift; sourceTree = "<group>"; };
 		6CE07AF8813F8F55F879FA20 /* auto-dj */ = {isa = PBXFileReference; includeInIndex = 0; path = "auto-dj"; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B2F148C0AC18A31D670285C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -147,6 +149,7 @@
 				840227D5C6EB156EB50334A7 /* AlbumView.swift */,
 				592955780A05E335E68468AF /* AutoDJ.entitlements */,
 				6CA90063DF2177546E9B37AC /* AutoDJApp.swift */,
+				6B3D64EDABEAE5D0B6B7BBAF /* FileDropTargets.swift */,
 				7B2F148C0AC18A31D670285C /* Info.plist */,
 			);
 			path = AutoDJ;
@@ -265,6 +268,7 @@
 			files = (
 				90B72F646B76B2F8EA92EE9F /* AlbumView.swift in Sources */,
 				48CCD275B7ADCFCF88695A60 /* AutoDJApp.swift in Sources */,
+				D7984D907AE7721F32C79B65 /* FileDropTargets.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

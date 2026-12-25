@@ -23,6 +23,7 @@ struct AutoDJApp: App {
                     Text(model.error ?? "")
                 }
         }
+        .defaultSize(width: 1040, height: 720)
         Settings {
             SettingsView(model: model)
         }
@@ -31,14 +32,45 @@ struct AutoDJApp: App {
 
 struct SettingsView: View {
     @Bindable var model: AlbumModel
+    @State private var studioDir = ""
 
     var body: some View {
         Form {
-            TextField("DJ.Studio folder", text: $model.studioDir).help("Holds DJ.Studio's Database folder")
-            TextField("Work folder", text: $model.workDir).help("The feature cache and the albums")
+            folder("DJ.Studio folder", path: $studioDir, detail: "Choose the folder that contains Database.")
+                .onSubmit { applyStudioFolder() }
+            folder("Work folder", path: $model.workDir, detail: "Stores exported albums and cached audio analysis.")
         }
-        .padding()
-        .frame(width: 520)
-        .onChange(of: model.studioDir) { Task { await model.refresh() } }
+        .formStyle(.grouped)
+        .frame(width: 540, height: 230)
+        .disabled(model.busy != nil)
+        .onAppear { studioDir = model.studioDir }
+        .onDisappear { applyStudioFolder() }
+    }
+
+    private func applyStudioFolder() {
+        guard studioDir != model.studioDir else { return }
+        model.studioDir = studioDir
+        Task { await model.refresh() }
+    }
+
+    private func folder(_ title: String, path: Binding<String>, detail: String) -> some View {
+        Section {
+            HStack {
+                TextField(title, text: path).help(path.wrappedValue)
+                Button("Choose…") {
+                    let panel = NSOpenPanel()
+                    panel.canChooseDirectories = true
+                    panel.canChooseFiles = false
+                    panel.directoryURL = URL(fileURLWithPath: Config.expandUser(path.wrappedValue))
+                    if panel.runModal() == .OK, let url = panel.url {
+                        path.wrappedValue = url.path
+                        applyStudioFolder()
+                    }
+                }
+                .accessibilityLabel("Choose \(title)")
+            }
+        } footer: {
+            Text(detail)
+        }
     }
 }
