@@ -402,6 +402,12 @@ body {
   .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav__link .md-nav__icon {
     display: none;
   }
+  /* A top-level page (no section) renders twice: the link and a label that
+     opens its TOC on small screens. Material hides that label here, but the
+     display: flex above outranks it, so hide it again. */
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav__link[for="__toc"] {
+    display: none;
+  }
   /* A rail down the section's pages, the current page lit on it. */
   .md-nav--lifted .md-nav[data-md-level="1"] > .md-nav__list > .md-nav__item > .md-nav__link {
     position: relative;
