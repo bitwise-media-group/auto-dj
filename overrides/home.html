@@ -4,7 +4,8 @@
 -->
 
 {#- overrides/home.html: the auto-dj landing, from the design system's auto-dj kit (ui_kits/auto-dj): the hero with the
-command, what auto-dj does, the commands and the three steps. Injected full-bleed under the header via the `tabs` block;
+command and a screenshot of the app (docs/assets/app.png, the window captured with `screencapture -o -l <window-id>`),
+what auto-dj does, the commands and the three steps. Injected full-bleed under the header via the `tabs` block;
 the article `content` block is emptied, index.md sets `hide: [navigation, toc]`, and extra.css drops the empty
 .md-content on this page.
 
@@ -66,6 +67,10 @@ page's `description` front matter, so adding a command page to zensical.toml is 
                 </a>
             </div>
         </div>
+        <a class="ad-shot" href="{{ 'assets/app.png' | url }}" title="Open full size">
+            <img src="{{ 'assets/app.png' | url }}" width="993" height="757"
+                alt="The AutoDJ app: the Full Circle mix aligned against its recording, all 16 tracks matched, with the album details and a cut time for each track." />
+        </a>
     </section>
 
     <!-- WHAT IT DOES -->

@@ -1204,6 +1204,22 @@ button.ad-pad[aria-pressed="true"] small {
   color: var(--ad-fg);
 }
 
+/* The app, beside the hero text. The capture keeps the window's rounded,
+   transparent corners, so the shadow is a drop-shadow that follows them. */
+.ad-shot {
+  display: block;
+  transition: transform 200ms var(--ad-ease);
+}
+.ad-shot:hover {
+  transform: translateY(-2px);
+}
+.ad-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 24px 48px rgba(0, 0, 0, 0.45));
+}
+
 .ad-hero__deck {
   display: flex;
   flex-direction: column;
